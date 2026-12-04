@@ -137,7 +137,7 @@ object TraktCommentsRepository {
      */
     private suspend fun commentsHeaders(): Map<String, String>? =
         TraktAuthRepository.authorizedHeaders()
-            ?: TraktConfig.CLIENT_ID.takeIf { it.isNotBlank() }?.let { clientId ->
+            ?: TraktCredentials.clientId.takeIf { it.isNotBlank() }?.let { clientId ->
                 mapOf("trakt-api-version" to "2", "trakt-api-key" to clientId)
             }
 

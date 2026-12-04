@@ -1542,7 +1542,7 @@
     <string name="settings_trakt_features">FEATURES</string>
     <string name="settings_trakt_finish_sign_in">Finish connection approval</string>
     <string name="settings_trakt_intro_description">Sync your watchlist, watch progress, continue watching, scrobbles, and personal lists with Trakt.</string>
-    <string name="settings_trakt_missing_credentials">Missing TRAKT_CLIENT_ID / TRAKT_CLIENT_SECRET in local.properties.</string>
+    <string name="settings_trakt_missing_credentials">Add your Trakt keys in Settings > Integrations > Trakt API keys.</string>
     <string name="settings_trakt_open_login">Open Trakt Login</string>
     <string name="settings_trakt_open_activate">Open Trakt Activate</string>
     <string name="settings_trakt_save_actions_description">Sync your watchlist, watch progress, continue watching, scrobbles, and personal lists with Trakt.</string>
@@ -3011,4 +3011,14 @@
     <string name="detail_comments_all_languages">All languages</string>
     <string name="detail_comments_whole_series">Whole series</string>
     <string name="detail_comments_episode">Episode</string>
+    <string name="compose_settings_page_trakt_keys">Trakt API keys</string>
+    <string name="settings_integrations_trakt_description">Your own Trakt app keys to sign in to Trakt</string>
+    <string name="settings_trakt_keys_section_title">Trakt app</string>
+    <string name="settings_trakt_keys_help">Create a free app on trakt.tv/oauth/applications. Redirect URI: nuvio://auth/trakt. Then paste its Client ID and Client Secret here, and connect your account in Settings > Tracking.</string>
+    <string name="settings_trakt_client_id_label">Client ID</string>
+    <string name="settings_trakt_client_secret_label">Client Secret</string>
+    <string name="settings_trakt_keys_ready">Keys ready. Connect your account in Settings > Tracking.</string>
+    <string name="settings_trakt_keys_missing">No Trakt keys yet: Trakt sign-in is unavailable.</string>
+    <string name="settings_advanced_light_mode">Light mode</string>
+    <string name="settings_advanced_light_mode_description">For weak devices (projectors, TV boxes): turns off Liquid glass and uses less memory for images. On by itself on devices with little memory. Restart the app to apply it fully.</string>
 </resources>

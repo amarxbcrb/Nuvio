@@ -35,6 +35,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.settings_advanced_light_mode
+import nuvio.composeapp.generated.resources.settings_advanced_light_mode_description
+import com.nuvio.app.core.ui.LightMode
 import nuvio.composeapp.generated.resources.action_cancel
 import nuvio.composeapp.generated.resources.settings_advanced_dns
 import nuvio.composeapp.generated.resources.settings_advanced_dns_doh_format
@@ -89,6 +92,14 @@ internal fun LazyListScope.advancedSettingsContent(
                     checked = rememberLastProfileEnabled,
                     isTablet = isTablet,
                     onCheckedChange = ProfileRepository::setRememberLastProfileEnabled,
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_advanced_light_mode),
+                    description = stringResource(Res.string.settings_advanced_light_mode_description),
+                    checked = LightMode.isActive,
+                    isTablet = isTablet,
+                    onCheckedChange = LightMode::setEnabled,
                 )
             }
         }

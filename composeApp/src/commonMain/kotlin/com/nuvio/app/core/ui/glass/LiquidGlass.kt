@@ -108,7 +108,9 @@ object GlassAppearance {
     fun isEnabledFor(surface: GlassSurface?): Boolean = surface == null || surface in style.surfaces
 }
 
-fun isLiquidGlassAvailable(): Boolean = isRenderEffectSupported()
+/** Off in light mode: weak devices (projectors, TV boxes) cannot afford the live blur. */
+fun isLiquidGlassAvailable(): Boolean =
+    isRenderEffectSupported() && !com.nuvio.app.core.ui.LightMode.isActive
 
 fun isLiquidGlassSupported(): Boolean = LiquidGlassSettings.enabled && isLiquidGlassAvailable()
 
@@ -208,6 +210,8 @@ private class NuvioBackdropSourceNode(
 
     override fun ContentDrawScope.draw() {
         drawContent()
+        // Without glass nothing reads the copy: don't draw the screen a second time.
+        if (!isLiquidGlassAvailable()) return
         val nodeDensity = requireDensity()
         val contentScope = this
         backdrop.graphicsLayer.record {

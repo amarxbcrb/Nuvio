@@ -1049,7 +1049,7 @@
     <string name="settings_trakt_features">FONCTIONNALITÉS</string>
     <string name="settings_trakt_finish_sign_in">Terminez la connexion Trakt dans votre navigateur</string>
     <string name="settings_trakt_intro_description">Suivez ce que vous regardez, enregistrez dans votre liste ou vos listes personnalisées et gardez votre bibliothèque synchronisée avec Trakt.</string>
-    <string name="settings_trakt_missing_credentials">Identifiants Trakt manquants dans local.properties (TRAKT_CLIENT_ID / TRAKT_CLIENT_SECRET).</string>
+    <string name="settings_trakt_missing_credentials">Ajoute tes clés Trakt dans Réglages > Intégrations > Clés Trakt.</string>
     <string name="settings_trakt_open_login">Ouvrir la connexion Trakt</string>
     <string name="settings_trakt_save_actions_description">Vos actions d’enregistrement peuvent maintenant cibler la watchlist Trakt et vos listes personnelles.</string>
     <string name="settings_trakt_sign_in_description">Connectez-vous à Trakt pour activer l’enregistrement par liste et le mode bibliothèque Trakt.</string>
@@ -2080,4 +2080,14 @@
     <string name="detail_comments_all_languages">Toutes les langues</string>
     <string name="detail_comments_whole_series">Toute la série</string>
     <string name="detail_comments_episode">Épisode</string>
+    <string name="compose_settings_page_trakt_keys">Clés Trakt</string>
+    <string name="settings_integrations_trakt_description">Tes propres clés d’application Trakt pour te connecter à Trakt</string>
+    <string name="settings_trakt_keys_section_title">Application Trakt</string>
+    <string name="settings_trakt_keys_help">Crée une application gratuite sur trakt.tv/oauth/applications. Adresse de redirection : nuvio://auth/trakt. Colle ensuite son Client ID et son Client Secret ici, puis connecte ton compte dans Réglages > Tracking.</string>
+    <string name="settings_trakt_client_id_label">Client ID</string>
+    <string name="settings_trakt_client_secret_label">Client Secret</string>
+    <string name="settings_trakt_keys_ready">Clés prêtes. Connecte ton compte dans Réglages > Tracking.</string>
+    <string name="settings_trakt_keys_missing">Pas encore de clés Trakt : la connexion à Trakt est impossible.</string>
+    <string name="settings_advanced_light_mode">Mode léger</string>
+    <string name="settings_advanced_light_mode_description">Pour les appareils peu puissants (projecteurs, box TV) : coupe le Liquid glass et utilise moins de mémoire pour les images. Activé tout seul sur les appareils avec peu de mémoire. Relance l’appli pour l’appliquer en entier.</string>
 </resources>

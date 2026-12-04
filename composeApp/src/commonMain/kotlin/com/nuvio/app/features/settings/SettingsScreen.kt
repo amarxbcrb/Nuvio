@@ -964,6 +964,7 @@ private fun MobileSettingsScreen(
                     onTmdbClick = { onPageChange(SettingsPage.TmdbEnrichment) },
                     onMdbListClick = { onPageChange(SettingsPage.MdbListRatings) },
                     onOmdbClick = { onPageChange(SettingsPage.Omdb) },
+                    onTraktKeysClick = { onPageChange(SettingsPage.TraktKeys) },
                 )
                 SettingsPage.Debrid -> debridSettingsContent(
                     isTablet = false,
@@ -990,6 +991,7 @@ private fun MobileSettingsScreen(
                     isTablet = false,
                     apiKey = omdbApiKey,
                 )
+                SettingsPage.TraktKeys -> traktKeysSettingsContent(isTablet = false)
                 SettingsPage.LiveTv -> liveTvSettingsContent(
                     isTablet = false,
                     uiState = liveTvUiState,
@@ -1466,6 +1468,7 @@ private fun TabletSettingsScreen(
                         onTmdbClick = { onPageChange(SettingsPage.TmdbEnrichment) },
                         onMdbListClick = { onPageChange(SettingsPage.MdbListRatings) },
                         onOmdbClick = { onPageChange(SettingsPage.Omdb) },
+                        onTraktKeysClick = { onPageChange(SettingsPage.TraktKeys) },
                     )
                     SettingsPage.Debrid -> debridSettingsContent(
                         isTablet = true,
@@ -1492,6 +1495,7 @@ private fun TabletSettingsScreen(
                         isTablet = true,
                         apiKey = omdbApiKey,
                     )
+                    SettingsPage.TraktKeys -> traktKeysSettingsContent(isTablet = true)
                     SettingsPage.LiveTv -> liveTvSettingsContent(
                         isTablet = true,
                         uiState = liveTvUiState,

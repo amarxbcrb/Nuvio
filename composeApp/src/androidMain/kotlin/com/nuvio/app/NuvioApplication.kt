@@ -4,6 +4,10 @@ import android.app.Application
 import android.os.Build
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
+import coil3.memory.MemoryCache
+import coil3.request.allowRgb565
+import com.nuvio.app.core.ui.LightMode
+import com.nuvio.app.core.ui.LightModeStorage
 import coil3.gif.AnimatedImageDecoder
 import coil3.gif.GifDecoder
 import coil3.network.cachecontrol.CacheControlCacheStrategy
@@ -27,14 +31,26 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        LightModeStorage.initialize(this)
+        com.nuvio.app.features.trakt.TraktCredentialsStorage.initialize(this)
+        // Filet de sécurité : si l'APK de mise à jour est resté (installation déjà faite), on le supprime.
+        Thread { runCatching { java.io.File(cacheDir, "updates").deleteRecursively() } }.start()
         DnsPlatform.initialize(this)
     }
 
     override fun newImageLoader(context: android.content.Context): ImageLoader {
+        // Light mode: smaller memory cache, 16-bit images, no fade, so weak devices don't run out of memory.
+        val light = LightMode.isActive
         return ImageLoader.Builder(context)
-            .crossfade(true)
+            .crossfade(!light)
             .diskCachePolicy(CachePolicy.ENABLED)
             .memoryCachePolicy(CachePolicy.ENABLED)
+            .apply {
+                if (light) {
+                    memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.10).build() }
+                    allowRgb565(true)
+                }
+            }
             .components {
                 add(com.nuvio.app.core.poster.PosterOverrideInterceptor())
                     add(CustomPosterFallbackInterceptor())
