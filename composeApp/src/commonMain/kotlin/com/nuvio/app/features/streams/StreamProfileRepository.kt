@@ -213,7 +213,16 @@ object StreamProfileRepository {
     fun onProfileChanged() {
         loaded = false
         ensureLoaded()
+        val before = _active.value
         switchActive(_defaultProfile.value)
+        // The storage belongs to the app profile: when the watching profile keeps the same id,
+        // switchActive does nothing, and the favorite sources of the previous app profile stayed
+        // on screen, then were saved over this profile's own at the next change.
+        if (before == _active.value) {
+            PinnedStreamSourcesRepository.onProfileChanged()
+            StreamLanguagePreferencesRepository.onProfileChanged()
+            StreamSearchScopeRepository.onProfileChanged()
+        }
     }
 
     /** The profile chosen for [titleKey] on its links screen, else the default one (set in Settings). */

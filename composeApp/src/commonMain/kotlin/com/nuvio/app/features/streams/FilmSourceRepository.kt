@@ -14,9 +14,13 @@ object FilmSourceRepository {
     data class Remembered(val addonId: String, val sourceName: String, val name: String, val url: String)
 
     private var sources: LinkedHashMap<String, Remembered>? = null
+    private var loadedProfileId: Int? = null
 
     private fun load(): LinkedHashMap<String, Remembered> {
-        sources?.let { return it }
+        // Stored per app profile: reload when the profile changes.
+        val profileId = com.nuvio.app.features.profiles.ProfileRepository.activeProfileId
+        if (loadedProfileId == profileId) sources?.let { return it }
+        loadedProfileId = profileId
         val loaded = LinkedHashMap<String, Remembered>()
         BingeGroupCacheStorage.load(KEY)?.lineSequence()?.forEach { line ->
             val parts = line.split(FIELD)

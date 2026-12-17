@@ -88,12 +88,16 @@ import nuvio.composeapp.generated.resources.settings_backup_section_title
 import nuvio.composeapp.generated.resources.party_settings_description
 import nuvio.composeapp.generated.resources.party_title
 import nuvio.composeapp.generated.resources.about_licenses_attributions_subtitle
+import nuvio.composeapp.generated.resources.compose_settings_page_link_profile
+import nuvio.composeapp.generated.resources.compose_settings_root_link_profile_description
+import androidx.compose.material.icons.rounded.Translate
 import org.jetbrains.compose.resources.stringResource
 
 
 internal fun LazyListScope.settingsRootContent(
     isTablet: Boolean,
     onPlaybackClick: () -> Unit,
+    onLinkProfileClick: () -> Unit = {},
     onAppearanceClick: () -> Unit,
     onAdvancedClick: () -> Unit,
     onNotificationsClick: () -> Unit,
@@ -179,6 +183,14 @@ internal fun LazyListScope.settingsRootContent(
                         icon = Icons.Rounded.PlayArrow,
                         isTablet = isTablet,
                         onClick = onPlaybackClick,
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.compose_settings_page_link_profile),
+                        description = stringResource(Res.string.compose_settings_root_link_profile_description),
+                        icon = Icons.Rounded.Translate,
+                        isTablet = isTablet,
+                        onClick = onLinkProfileClick,
                     )
                     SettingsGroupDivider(isTablet = isTablet)
                     SettingsNavigationRow(

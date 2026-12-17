@@ -184,6 +184,7 @@ object ProfileRepository {
         LibraryDisplaySettingsRepository.onProfileChanged()
         WatchProgressRepository.onProfileChanged(profileIndex)
         com.nuvio.app.features.library.LibraryHistoryHiddenStore.reload()
+        com.nuvio.app.features.library.LibraryCategoriesRepository.onProfileChanged()
         com.nuvio.app.features.details.DetailBackdropOverrideRepository.reload()
         com.nuvio.app.core.poster.PosterOverrideRepository.reload()
         com.nuvio.app.features.streams.StreamProfileRepository.onProfileChanged()

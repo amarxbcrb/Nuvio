@@ -427,7 +427,7 @@ internal fun SettingsSwitchRow(
             // iOS switch: white thumb, no outline, grey track when off.
             thumbContent = {},
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
+                checkedThumbColor = com.nuvio.app.core.ui.checkedSwitchThumbColor(tokens.colors.accent),
                 checkedTrackColor = tokens.colors.accent,
                 checkedBorderColor = Color.Transparent,
                 uncheckedThumbColor = Color.White,

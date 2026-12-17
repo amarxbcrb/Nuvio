@@ -2713,7 +2713,7 @@ private fun SubtitleBackgroundColorDialog(
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun StreamAutoPlayModeDialog(
+internal fun StreamAutoPlayModeDialog(
     selectedMode: StreamAutoPlayMode,
     onModeSelected: (StreamAutoPlayMode) -> Unit,
     onDismiss: () -> Unit,
@@ -3223,7 +3223,7 @@ private fun StreamAutoPlaySource.labelRes(pluginsEnabled: Boolean): StringResour
     StreamAutoPlaySource.ENABLED_PLUGINS_ONLY -> Res.string.settings_playback_source_scope_enabled_plugins_only
 }
 
-private val StreamAutoPlayMode.labelRes: StringResource
+internal val StreamAutoPlayMode.labelRes: StringResource
     get() = when (this) {
         StreamAutoPlayMode.MANUAL -> Res.string.settings_playback_stream_selection_mode_manual
         StreamAutoPlayMode.FIRST_STREAM -> Res.string.settings_playback_stream_selection_mode_first_stream

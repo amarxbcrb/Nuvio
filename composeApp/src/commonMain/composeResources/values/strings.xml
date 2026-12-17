@@ -2975,6 +2975,11 @@
     <string name="library_category_delete">Delete category</string>
     <string name="library_category_new_hint">New category</string>
     <string name="settings_liquid_glass_title">Liquid glass</string>
+    <string name="settings_liquid_glass_group_pages">Navigation and pages</string>
+    <string name="settings_liquid_glass_group_player">Player and sources</string>
+    <string name="settings_liquid_glass_group_menus">Menus and windows</string>
+    <string name="settings_liquid_glass_state_on">Glass on</string>
+    <string name="settings_liquid_glass_state_off">Normal look</string>
     <string name="settings_liquid_glass_row_description">Material, halo, blur and the screens it applies to</string>
     <string name="settings_liquid_glass_apply_to">Apply to</string>
     <string name="settings_liquid_glass_apply_to_hint">Off, this element keeps its plain look.</string>

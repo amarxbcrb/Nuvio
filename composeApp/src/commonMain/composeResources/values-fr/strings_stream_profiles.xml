@@ -36,4 +36,9 @@
     <string name="stream_search_subtitles">Sous-titres choisis par le lecteur</string>
     <string name="stream_search_subtitles_player">Réglage du lecteur</string>
     <string name="stream_profile_hint_subtitles">%1$s · ST %2$s</string>
+    <string name="compose_settings_page_link_profile">Profil par défaut</string>
+    <string name="compose_settings_root_link_profile_description">Profil de liens, langues et lancement direct</string>
+    <string name="settings_link_profile_direct_section">LANCEMENT DIRECT</string>
+    <string name="settings_link_profile_direct_more">Autres réglages de lecture automatique</string>
+    <string name="settings_link_profile_direct_more_description">Délai d’attente, sources autorisées, épisode suivant</string>
 </resources>
