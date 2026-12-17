@@ -107,6 +107,11 @@ internal enum class SettingsPage(
         category = SettingsCategory.General,
         parentPage = Appearance,
     ),
+    LinkProfile(
+        titleRes = Res.string.compose_settings_page_link_profile,
+        category = SettingsCategory.General,
+        parentPage = Root,
+    ),
     Advanced(
         titleRes = Res.string.compose_settings_page_advanced,
         category = SettingsCategory.Advanced,

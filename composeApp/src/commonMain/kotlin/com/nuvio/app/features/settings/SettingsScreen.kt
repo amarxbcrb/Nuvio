@@ -794,6 +794,7 @@ private fun MobileSettingsScreen(
                         settingsRootContent(
                             isTablet = false,
                             onPlaybackClick = { onPageChange(SettingsPage.Playback) },
+                            onLinkProfileClick = { onPageChange(SettingsPage.LinkProfile) },
                             onAppearanceClick = { onPageChange(SettingsPage.Appearance) },
                             onAdvancedClick = { onPageChange(SettingsPage.Advanced) },
                             onNotificationsClick = { onPageChange(SettingsPage.Notifications) },
@@ -856,6 +857,10 @@ private fun MobileSettingsScreen(
                 )
                 SettingsPage.Streams -> streamsSettingsContent(
                     isTablet = false,
+                )
+                SettingsPage.LinkProfile -> linkProfileSettingsContent(
+                    isTablet = false,
+                    onPlaybackClick = { onPageChange(SettingsPage.Playback) },
                 )
                 SettingsPage.Appearance -> appearanceSettingsContent(
                     isTablet = false,
@@ -1295,6 +1300,7 @@ private fun TabletSettingsScreen(
                             settingsRootContent(
                                 isTablet = true,
                                 onPlaybackClick = { openInlinePage(SettingsPage.Playback) },
+                                onLinkProfileClick = { openInlinePage(SettingsPage.LinkProfile) },
                                 onAppearanceClick = { openInlinePage(SettingsPage.Appearance) },
                                 onAdvancedClick = { openInlinePage(SettingsPage.Advanced) },
                                 onNotificationsClick = { openInlinePage(SettingsPage.Notifications) },
@@ -1360,6 +1366,10 @@ private fun TabletSettingsScreen(
                     )
                     SettingsPage.Streams -> streamsSettingsContent(
                         isTablet = true,
+                    )
+                    SettingsPage.LinkProfile -> linkProfileSettingsContent(
+                        isTablet = true,
+                        onPlaybackClick = { openInlinePage(SettingsPage.Playback) },
                     )
                     SettingsPage.Appearance -> appearanceSettingsContent(
                         isTablet = true,

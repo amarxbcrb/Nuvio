@@ -36,4 +36,9 @@
     <string name="stream_search_subtitles">Subtitles picked by the player</string>
     <string name="stream_search_subtitles_player">Player setting</string>
     <string name="stream_profile_hint_subtitles">%1$s · %2$s subs</string>
+    <string name="compose_settings_page_link_profile">Default profile</string>
+    <string name="compose_settings_root_link_profile_description">Link profile, languages and direct launch</string>
+    <string name="settings_link_profile_direct_section">DIRECT LAUNCH</string>
+    <string name="settings_link_profile_direct_more">More auto-play settings</string>
+    <string name="settings_link_profile_direct_more_description">Waiting time, allowed sources, next episode</string>
 </resources>

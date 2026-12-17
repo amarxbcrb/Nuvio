@@ -68,8 +68,6 @@ private data class StoredProfilePayload(
     val activeProfileIndex: Int = 1,
     val hasEverSelectedProfile: Boolean = false,
     val rememberLastProfileEnabled: Boolean = false,
-    /** Profile opened directly at launch, null to follow [rememberLastProfileEnabled]. */
-    val startupProfileIndex: Int? = null,
     val profiles: List<NuvioProfile> = emptyList(),
 )
 
@@ -91,13 +89,6 @@ object ProfileRepository {
         if (_state.value.rememberLastProfileEnabled == enabled) return
 
         _state.value = _state.value.copy(rememberLastProfileEnabled = enabled)
-        persist()
-    }
-
-    /** Opens the profile [profileIndex] directly at launch; null shows the choice (or the last one). */
-    fun setStartupProfileIndex(profileIndex: Int?) {
-        if (_state.value.startupProfileIndex == profileIndex) return
-        _state.value = _state.value.copy(startupProfileIndex = profileIndex)
         persist()
     }
 
@@ -594,7 +585,6 @@ object ProfileRepository {
             isLoaded = profiles.isNotEmpty(),
             hasEverSelectedProfile = stored.hasEverSelectedProfile,
             rememberLastProfileEnabled = stored.rememberLastProfileEnabled,
-            startupProfileIndex = stored.startupProfileIndex,
         )
         _state.value.activeProfile?.let { activeProfileIndex = it.profileIndex }
         withContext(Dispatchers.IO) {
@@ -720,7 +710,6 @@ object ProfileRepository {
                     activeProfileIndex = activeProfileIndex,
                     hasEverSelectedProfile = state.hasEverSelectedProfile,
                     rememberLastProfileEnabled = state.rememberLastProfileEnabled,
-                    startupProfileIndex = state.startupProfileIndex,
                     profiles = state.profiles,
                 ),
             ),

@@ -598,11 +598,6 @@
     <string name="settings_advanced_debugging_showing_logs">Showing latest %1$d of %2$d filtered logs · %3$d/%4$d retained</string>
     <string name="settings_advanced_remember_last_profile">Remember Last Profile</string>
     <string name="settings_advanced_remember_last_profile_description">Remember last selected profile at startup</string>
-    <string name="settings_advanced_startup_profile">Profile at launch</string>
-    <string name="settings_advanced_startup_profile_ask">Show the profile choice</string>
-    <string name="settings_advanced_startup_profile_last">Last profile used</string>
-    <string name="settings_advanced_startup_profile_direct">Opens %1$s directly</string>
-    <string name="settings_advanced_startup_profile_note">The chosen profile opens directly at launch, without the profile screen. A profile locked by a PIN still asks for it.</string>
     <string name="settings_advanced_sentry_reports">Sentry Crash Reports</string>
     <string name="settings_advanced_sentry_reports_subtitle">Send crash and ANR reports with safe context. On by default.</string>
     <string name="sentry_enable_dialog_title">Turn on crash reports?</string>

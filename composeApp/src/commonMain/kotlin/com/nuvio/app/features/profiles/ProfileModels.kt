@@ -52,8 +52,6 @@ data class ProfileState(
     val isLoaded: Boolean = false,
     val hasEverSelectedProfile: Boolean = false,
     val rememberLastProfileEnabled: Boolean = false,
-    /** Profile opened directly at launch, null when none is chosen. */
-    val startupProfileIndex: Int? = null,
 )
 
 @Serializable

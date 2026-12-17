@@ -458,11 +458,6 @@
     <string name="settings_advanced_section_cache">CACHE</string>
     <string name="settings_advanced_remember_last_profile">Mémoriser le dernier profil</string>
     <string name="settings_advanced_remember_last_profile_description">Mémorise le dernier profil sélectionné au démarrage</string>
-    <string name="settings_advanced_startup_profile">Profil au lancement</string>
-    <string name="settings_advanced_startup_profile_ask">Afficher le choix des profils</string>
-    <string name="settings_advanced_startup_profile_last">Dernier profil utilisé</string>
-    <string name="settings_advanced_startup_profile_direct">Ouvre %1$s directement</string>
-    <string name="settings_advanced_startup_profile_note">Le profil choisi s’ouvre directement au lancement, sans l’écran des profils. Un profil protégé par un code PIN le demande quand même.</string>
     <string name="settings_advanced_sentry_reports">Rapports de plantage Sentry</string>
     <string name="settings_advanced_sentry_reports_subtitle">Envoyer les rapports de plantage et d’ANR avec un contexte sûr. Activé par défaut.</string>
     <string name="sentry_enable_dialog_title">Activer les rapports de plantage ?</string>
