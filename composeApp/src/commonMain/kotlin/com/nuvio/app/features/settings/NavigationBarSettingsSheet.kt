@@ -35,6 +35,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -767,11 +769,14 @@ internal fun LiquidGlassSettingsSheet(
     val listState = rememberLazyListState()
     NuvioModalBottomSheet(onDismissRequest = dismiss, sheetState = sheetState) {
         val surfaceSettings by ThemeSettingsRepository.glassSurfaceSettings.collectAsStateWithLifecycle()
-        var tabKey by rememberSaveable { mutableStateOf(GlassSurface.NAVIGATION_BAR.key) }
-        val tab = GlassSurface.fromKey(tabKey) ?: GlassSurface.NAVIGATION_BAR
-        val tabLabel = stringResource(tab.labelRes)
+        // null: the list of elements; otherwise the settings of that element.
+        var tabKey by rememberSaveable { mutableStateOf<String?>(null) }
+        val tab = tabKey?.let { GlassSurface.fromKey(it) }
+        val tabLabel = tab?.let { stringResource(it.labelRes) }.orEmpty()
+        com.nuvio.app.core.ui.PlatformBackHandler(enabled = tab != null) { tabKey = null }
+        LaunchedEffect(tabKey) { listState.scrollToItem(0) }
         LazyColumn(modifier = Modifier.fillMaxWidth(), state = listState) {
-            // Title, the element tabs and a live preview of the element chosen, pinned on top.
+            // Title (with a way back from an element) and the live preview of that element, pinned on top.
             stickyHeader(key = "liquid-glass-header") {
                 Column(
                     Modifier
@@ -779,14 +784,29 @@ internal fun LiquidGlassSettingsSheet(
                         .background(MaterialTheme.nuvio.colors.surfaceSheet.copy(alpha = 1f))
                         .padding(bottom = 10.dp),
                 ) {
-                    Text(
-                        text = stringResource(Res.string.settings_liquid_glass_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                    )
-                    GlassSurfaceTabs(selected = tab, onSelect = { tabKey = it.key })
-                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 20.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (tab != null) {
+                            IconButton(onClick = { tabKey = null }) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                    contentDescription = stringResource(Res.string.settings_liquid_glass_title),
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        } else {
+                            Spacer(Modifier.width(16.dp))
+                        }
+                        Text(
+                            text = if (tab != null) tabLabel else stringResource(Res.string.settings_liquid_glass_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(vertical = 8.dp),
+                        )
+                    }
                     if (tab == GlassSurface.NAVIGATION_BAR) {
                         NavigationBarPreview(
                             style = selectedStyle,
@@ -803,7 +823,7 @@ internal fun LiquidGlassSettingsSheet(
                                 null
                             },
                         )
-                    } else {
+                    } else if (tab != null) {
                         GlassSurfacePreview(surface = tab, label = tabLabel)
                     }
                 }
@@ -818,6 +838,18 @@ internal fun LiquidGlassSettingsSheet(
                     )
                 }
             }
+            if (tab == null) {
+                GlassSurfaceGroups.forEach { (groupTitle, surfaces) ->
+                    item(key = "group-${surfaces.first().key}") {
+                        GlassSurfaceGroup(
+                            title = stringResource(groupTitle),
+                            surfaces = surfaces,
+                            enabledSurfaces = glassStyle.surfaces,
+                            onOpen = { tabKey = it.key },
+                        )
+                    }
+                }
+            } else {
             item(key = "enabled-$tabKey") {
                 val enabled = tab in glassStyle.surfaces
                 SettingsSwitchRow(
@@ -897,6 +929,7 @@ internal fun LiquidGlassSettingsSheet(
                     )
                 }
             }
+            }
             item(key = "done") {
                 NuvioPrimaryButton(
                     text = stringResource(Res.string.action_done),
@@ -924,33 +957,94 @@ private val GlassSurface.labelRes: StringResource
     }
 
 
-/** « Barre · Accueil · Sources · Lecteur · Fenêtres »: which element the settings below change. */
+/** The elements, grouped by where they are, listed one under the other. */
+private val GlassSurfaceGroups: List<Pair<StringResource, List<GlassSurface>>> = listOf(
+    Res.string.settings_liquid_glass_group_pages to listOf(
+        GlassSurface.NAVIGATION_BAR,
+        GlassSurface.HOME,
+        GlassSurface.RESUME_CARD,
+        GlassSurface.DETAILS,
+    ),
+    Res.string.settings_liquid_glass_group_player to listOf(
+        GlassSurface.SOURCES,
+        GlassSurface.PLAYER,
+        GlassSurface.PLAYER_PANELS,
+        GlassSurface.PLAYER_CARDS,
+    ),
+    Res.string.settings_liquid_glass_group_menus to listOf(
+        GlassSurface.CONTEXT_MENU,
+        GlassSurface.PROFILE_MENU,
+        GlassSurface.POPUPS,
+    ),
+).let { groups ->
+        // An element missing from the groups above still shows, at the end of the last group.
+        val listed = groups.flatMap { it.second }.toSet()
+        val rest = GlassSurface.entries.filterNot { it in listed }
+        if (rest.isEmpty()) groups else groups.dropLast(1) + (groups.last().first to groups.last().second + rest)
+    }
+
+/** One group of elements: a title, then a card with one row per element (name, state, arrow). */
 @Composable
-private fun GlassSurfaceTabs(selected: GlassSurface, onSelect: (GlassSurface) -> Unit) {
-    val pill = RoundedCornerShape(percent = 50)
-    androidx.compose.foundation.lazy.LazyRow(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(GlassSurface.entries.size) { index ->
-            val surface = GlassSurface.entries[index]
-            val isSelected = surface == selected
-            Text(
-                text = stringResource(surface.shortLabelRes),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                color = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .clip(pill)
-                    .background(if (isSelected) Color(0xFFF2F2F7) else Color.White.copy(alpha = 0.08f))
-                    .clickable { onSelect(surface) }
-                    .semantics {
-                        role = Role.Tab
-                        this.selected = isSelected
+private fun GlassSurfaceGroup(
+    title: String,
+    surfaces: List<GlassSurface>,
+    enabledSurfaces: Set<GlassSurface>,
+    onOpen: (GlassSurface) -> Unit,
+) {
+    val tokens = MaterialTheme.nuvio
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+        )
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(tokens.shapes.card)
+                .background(tokens.colors.surfaceCard),
+        ) {
+            surfaces.forEachIndexed { index, surface ->
+                if (index > 0) {
+                    Box(
+                        Modifier
+                            .padding(start = 16.dp)
+                            .fillMaxWidth()
+                            .height(0.5.dp)
+                            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+                    )
+                }
+                val enabled = surface in enabledSurfaces
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpen(surface) }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(surface.labelRes),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(
+                                if (enabled) Res.string.settings_liquid_glass_state_on else Res.string.settings_liquid_glass_state_off,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                    .padding(horizontal = 16.dp, vertical = 9.dp),
-            )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }
@@ -1128,18 +1222,3 @@ private fun GlassSurfacePreview(surface: GlassSurface, label: String) {
         }
     }
 }
-
-private val GlassSurface.shortLabelRes: StringResource
-    get() = when (this) {
-        GlassSurface.NAVIGATION_BAR -> Res.string.settings_liquid_glass_tab_nav
-        GlassSurface.HOME -> Res.string.settings_liquid_glass_surface_home
-        GlassSurface.RESUME_CARD -> Res.string.settings_liquid_glass_tab_resume
-        GlassSurface.DETAILS -> Res.string.settings_liquid_glass_tab_details
-        GlassSurface.SOURCES -> Res.string.settings_liquid_glass_tab_sources
-        GlassSurface.PLAYER -> Res.string.settings_liquid_glass_tab_player
-        GlassSurface.PLAYER_PANELS -> Res.string.settings_liquid_glass_tab_player_panels
-        GlassSurface.PLAYER_CARDS -> Res.string.settings_liquid_glass_tab_player_cards
-        GlassSurface.CONTEXT_MENU -> Res.string.settings_liquid_glass_tab_menu
-        GlassSurface.PROFILE_MENU -> Res.string.settings_liquid_glass_tab_profile
-        GlassSurface.POPUPS -> Res.string.settings_liquid_glass_tab_popups
-    }

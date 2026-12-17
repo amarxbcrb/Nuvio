@@ -341,6 +341,12 @@ internal fun AppGate(
 
     fun rememberedStartupProfile(profiles: List<NuvioProfile>): NuvioProfile? {
         val currentProfileState = ProfileRepository.state.value
+        // A profile chosen in Settings > Advanced opens directly, unless it is locked by a PIN.
+        currentProfileState.startupProfileIndex?.let { startupIndex ->
+            profiles.find { it.profileIndex == startupIndex }
+                ?.takeUnless { it.pinEnabled }
+                ?.let { return it }
+        }
         if (
             !currentProfileState.rememberLastProfileEnabled ||
             !currentProfileState.hasEverSelectedProfile

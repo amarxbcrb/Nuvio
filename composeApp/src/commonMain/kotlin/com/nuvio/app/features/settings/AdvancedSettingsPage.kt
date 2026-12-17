@@ -58,6 +58,11 @@ import nuvio.composeapp.generated.resources.settings_advanced_section_cache
 import nuvio.composeapp.generated.resources.settings_advanced_section_debugging
 import nuvio.composeapp.generated.resources.settings_advanced_section_diagnostics
 import nuvio.composeapp.generated.resources.settings_advanced_section_startup
+import nuvio.composeapp.generated.resources.settings_advanced_startup_profile_note
+import nuvio.composeapp.generated.resources.settings_advanced_startup_profile_last
+import nuvio.composeapp.generated.resources.settings_advanced_startup_profile_direct
+import nuvio.composeapp.generated.resources.settings_advanced_startup_profile_ask
+import nuvio.composeapp.generated.resources.settings_advanced_startup_profile
 import nuvio.composeapp.generated.resources.settings_advanced_sentry_reports
 import nuvio.composeapp.generated.resources.settings_advanced_sentry_reports_subtitle
 import nuvio.composeapp.generated.resources.sentry_disable_dialog_subtitle
@@ -85,7 +90,24 @@ internal fun LazyListScope.advancedSettingsContent(
             title = stringResource(Res.string.settings_advanced_section_startup),
             isTablet = isTablet,
         ) {
+            val profileState by ProfileRepository.state.collectAsStateWithLifecycle()
+            var showStartupProfileDialog by rememberSaveable { mutableStateOf(false) }
+            val startupProfile = profileState.startupProfileIndex
+                ?.let { index -> profileState.profiles.firstOrNull { it.profileIndex == index } }
             SettingsGroup(isTablet = isTablet) {
+                SettingsNavigationRow(
+                    title = stringResource(Res.string.settings_advanced_startup_profile),
+                    description = startupProfile?.name?.takeIf { it.isNotBlank() }
+                        ?.let { stringResource(Res.string.settings_advanced_startup_profile_direct, it) }
+                        ?: if (rememberLastProfileEnabled) {
+                            stringResource(Res.string.settings_advanced_startup_profile_last)
+                        } else {
+                            stringResource(Res.string.settings_advanced_startup_profile_ask)
+                        },
+                    isTablet = isTablet,
+                    onClick = { showStartupProfileDialog = true },
+                )
+                SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
                     title = stringResource(Res.string.settings_advanced_remember_last_profile),
                     description = stringResource(Res.string.settings_advanced_remember_last_profile_description),
@@ -100,6 +122,22 @@ internal fun LazyListScope.advancedSettingsContent(
                     checked = LightMode.isActive,
                     isTablet = isTablet,
                     onCheckedChange = LightMode::setEnabled,
+                )
+            }
+            if (showStartupProfileDialog) {
+                StartupProfileDialog(
+                    noneLabel = if (rememberLastProfileEnabled) {
+                        stringResource(Res.string.settings_advanced_startup_profile_last)
+                    } else {
+                        stringResource(Res.string.settings_advanced_startup_profile_ask)
+                    },
+                    profiles = profileState.profiles,
+                    selectedIndex = startupProfile?.profileIndex,
+                    onSelected = { index ->
+                        ProfileRepository.setStartupProfileIndex(index)
+                        showStartupProfileDialog = false
+                    },
+                    onDismiss = { showStartupProfileDialog = false },
                 )
             }
         }
@@ -382,6 +420,43 @@ private fun DnsProviderDialog(
                     },
                     selected = provider == selected,
                     onClick = { onSelected(provider) },
+                )
+            }
+        }
+        DialogButtons {
+            DialogButton(
+                text = stringResource(Res.string.action_cancel),
+                onClick = onDismiss,
+            )
+        }
+    }
+}
+
+/** « Profil au lancement »: the profile the app opens directly, or the profile choice. */
+@Composable
+private fun StartupProfileDialog(
+    noneLabel: String,
+    profiles: List<com.nuvio.app.features.profiles.NuvioProfile>,
+    selectedIndex: Int?,
+    onSelected: (Int?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    DialogSurface(
+        onDismissRequest = onDismiss,
+        title = stringResource(Res.string.settings_advanced_startup_profile),
+        message = stringResource(Res.string.settings_advanced_startup_profile_note),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8)) {
+            DialogOption(
+                text = noneLabel,
+                selected = selectedIndex == null,
+                onClick = { onSelected(null) },
+            )
+            profiles.forEach { profile ->
+                DialogOption(
+                    text = profile.name,
+                    selected = profile.profileIndex == selectedIndex,
+                    onClick = { onSelected(profile.profileIndex) },
                 )
             }
         }

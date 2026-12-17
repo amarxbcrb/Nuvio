@@ -69,6 +69,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.NetworkCheck
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Tune
@@ -1066,19 +1067,20 @@ internal fun CloudStreamHealthRow() {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Same tile as the other settings rows: a rounded square, a solid colour and a white glyph.
         Box(
             modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF34C759)),
+                .size(46.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color(0xFF5856D6)),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier.size(28.dp).clip(CircleShape).background(Color(0xFF0B2A14)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF34C759), modifier = Modifier.size(18.dp))
-            }
+            Icon(
+                Icons.Rounded.NetworkCheck,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(26.dp),
+            )
         }
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
@@ -1367,7 +1369,7 @@ private fun CloudStreamPluginCard(
                 enabled = plugin.isInstalled && plugin.verified && plugin.compatibility.isRunnable,
                 onCheckedChange = { CloudStreamRepository.setPluginEnabled(plugin.metadata.id.value, it) },
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
+                    checkedThumbColor = com.nuvio.app.core.ui.checkedSwitchThumbColor(tokens.colors.accent),
                     checkedTrackColor = tokens.colors.accent,
                     checkedBorderColor = Color.Transparent,
                 ),

@@ -68,6 +68,8 @@ private data class StoredProfilePayload(
     val activeProfileIndex: Int = 1,
     val hasEverSelectedProfile: Boolean = false,
     val rememberLastProfileEnabled: Boolean = false,
+    /** Profile opened directly at launch, null to follow [rememberLastProfileEnabled]. */
+    val startupProfileIndex: Int? = null,
     val profiles: List<NuvioProfile> = emptyList(),
 )
 
@@ -89,6 +91,13 @@ object ProfileRepository {
         if (_state.value.rememberLastProfileEnabled == enabled) return
 
         _state.value = _state.value.copy(rememberLastProfileEnabled = enabled)
+        persist()
+    }
+
+    /** Opens the profile [profileIndex] directly at launch; null shows the choice (or the last one). */
+    fun setStartupProfileIndex(profileIndex: Int?) {
+        if (_state.value.startupProfileIndex == profileIndex) return
+        _state.value = _state.value.copy(startupProfileIndex = profileIndex)
         persist()
     }
 
@@ -184,6 +193,7 @@ object ProfileRepository {
         LibraryDisplaySettingsRepository.onProfileChanged()
         WatchProgressRepository.onProfileChanged(profileIndex)
         com.nuvio.app.features.library.LibraryHistoryHiddenStore.reload()
+        com.nuvio.app.features.library.LibraryCategoriesRepository.onProfileChanged()
         com.nuvio.app.features.details.DetailBackdropOverrideRepository.reload()
         com.nuvio.app.core.poster.PosterOverrideRepository.reload()
         com.nuvio.app.features.streams.StreamProfileRepository.onProfileChanged()
@@ -584,6 +594,7 @@ object ProfileRepository {
             isLoaded = profiles.isNotEmpty(),
             hasEverSelectedProfile = stored.hasEverSelectedProfile,
             rememberLastProfileEnabled = stored.rememberLastProfileEnabled,
+            startupProfileIndex = stored.startupProfileIndex,
         )
         _state.value.activeProfile?.let { activeProfileIndex = it.profileIndex }
         withContext(Dispatchers.IO) {
@@ -709,6 +720,7 @@ object ProfileRepository {
                     activeProfileIndex = activeProfileIndex,
                     hasEverSelectedProfile = state.hasEverSelectedProfile,
                     rememberLastProfileEnabled = state.rememberLastProfileEnabled,
+                    startupProfileIndex = state.startupProfileIndex,
                     profiles = state.profiles,
                 ),
             ),

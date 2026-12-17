@@ -10,7 +10,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.nuvio.app.core.auth.AuthStorage
 import com.nuvio.app.core.network.ServerConfigurationStorage
@@ -101,7 +105,11 @@ open class MainActivity : AppCompatActivity() {
     private val startupScope = MainScope()
     private var contentReady = false
 
+    /** The animated logo plays on a fresh start only, not when the screen turns or the app comes back. */
+    private var playLaunchIntro = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        playLaunchIntro = savedInstanceState == null
         installSplashScreen().setKeepOnScreenCondition { !contentReady }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(
@@ -225,12 +233,26 @@ open class MainActivity : AppCompatActivity() {
             (getSystemService(UI_MODE_SERVICE) as? android.app.UiModeManager)?.currentModeType ==
                 Configuration.UI_MODE_TYPE_TELEVISION ||
                 packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+        val launchIcon = com.nuvio.app.features.settings.AppIconOption.fromPlatformName(
+            intent?.component?.className?.substringAfterLast('.'),
+        )
         setContent {
             LicenceGate {
                 val sheetBackdropSource = rememberNuvioBackdrop()
                 val sheetBackdrop = remember(sheetBackdropSource) { NuvioSheetBackdrop(sheetBackdropSource) }
                 NuvioSheetBackdropHost(sheetBackdrop = sheetBackdrop) {
-                    App()
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                        App()
+                        var introVisible by androidx.compose.runtime.saveable.rememberSaveable {
+                            androidx.compose.runtime.mutableStateOf(playLaunchIntro)
+                        }
+                        LaunchIntroOverlay(
+                            visible = introVisible,
+                            icon = launchIcon,
+                            onFinished = { introVisible = false },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }

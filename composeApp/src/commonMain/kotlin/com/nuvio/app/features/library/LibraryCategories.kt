@@ -1,5 +1,6 @@
 package com.nuvio.app.features.library
 
+import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.streams.BingeGroupCacheStorage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,14 +37,26 @@ object LibraryCategoriesRepository {
     private val _state = MutableStateFlow(LibraryCategoriesState())
     val state: StateFlow<LibraryCategoriesState> = _state.asStateFlow()
 
-    private var hasLoaded = false
+    /**
+     * Profile whose favorites are in [state]. The storage is per profile: loading once for good
+     * kept the favorites of the profile active at the first read (often the first profile, before
+     * the chosen one was restored), and the next change saved that list over the right one.
+     */
+    private var loadedProfileId: Int? = null
 
     fun ensureLoaded() {
-        if (hasLoaded) return
-        hasLoaded = true
+        val profileId = ProfileRepository.activeProfileId
+        if (loadedProfileId == profileId) return
+        loadedProfileId = profileId
         _state.value = BingeGroupCacheStorage.load(STORAGE_KEY)
             ?.let { raw -> runCatching { json.decodeFromString<LibraryCategoriesState>(raw) }.getOrNull() }
             ?: LibraryCategoriesState()
+    }
+
+    /** Reloads the favorites and categories of the profile just selected. */
+    fun onProfileChanged() {
+        loadedProfileId = null
+        ensureLoaded()
     }
 
     fun isFavorite(item: LibraryItem): Boolean {

@@ -11,6 +11,12 @@ on:
     paths-ignore:
       - "licence/**"
       - "**.md"
+  # A pull request into main is built (APKs kept as an artifact) but nothing is published.
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "licence/**"
+      - "**.md"
   workflow_dispatch:
 
 permissions:
