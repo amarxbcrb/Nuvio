@@ -99,7 +99,6 @@ fun DetailHero(
         val heroChromeTopPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
             8.dp +
             ((40.dp - muteIconSize) / 2)
-        val bottomGradientColor = heroGradientColor ?: MaterialTheme.colorScheme.background
         var logoLoadError by remember(meta.id, meta.logo) {
             mutableStateOf(false)
         }
@@ -122,7 +121,7 @@ fun DetailHero(
                     // The fade is on this unscaled box, as in the original Nuvio: on the image
                     // itself (zoomed 1.08x) it ended below the hero's edge, which cut the artwork
                     // on a straight line.
-                    .then(if (cinematicBackground) Modifier.heroFadeOut() else Modifier),
+                    .heroFadeOut(),
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 val imageUrl = meta.background ?: meta.poster
@@ -229,27 +228,6 @@ fun DetailHero(
                     }
                 }
 
-                if (!cinematicBackground) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (isTablet) 360.dp else 320.dp)
-                        .align(Alignment.BottomCenter)
-                        .background(
-                            Brush.verticalGradient(
-                                colorStops = arrayOf(
-                                    0.00f to Color.Transparent,
-                                    0.16f to bottomGradientColor.copy(alpha = 0.04f),
-                                    0.32f to bottomGradientColor.copy(alpha = 0.14f),
-                                    0.50f to bottomGradientColor.copy(alpha = 0.34f),
-                                    0.68f to bottomGradientColor.copy(alpha = 0.62f),
-                                    0.84f to bottomGradientColor.copy(alpha = 0.84f),
-                                    1.00f to bottomGradientColor,
-                                ),
-                            ),
-                        ),
-                )
-                }
 
                 Column(
                     modifier = Modifier

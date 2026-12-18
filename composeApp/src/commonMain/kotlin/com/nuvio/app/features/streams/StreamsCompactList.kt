@@ -361,9 +361,9 @@ internal fun CompactStreamList(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 10.dp)
-                    .height(44.dp)
+                    .height(50.dp)
                     .glass(pill)
-                    .padding(4.dp),
+                    .padding(5.dp),
             ) {
                 if (target != null && pillWidth > 0f) {
                     Box(
@@ -395,7 +395,7 @@ internal fun CompactStreamList(
                             onOpenProfiles()
                         },
                         // The profile name (« Français ») is the longest: it gets more room.
-                        modifier = Modifier.weight(1.4f).segment(0),
+                        modifier = Modifier.weight(1.2f).segment(0),
                     )
                     MenuFilterPill(
                         label = stringResource(Res.string.links_quality),
@@ -472,8 +472,8 @@ internal fun CompactStreamList(
                                 filmSourceRevision++
                             },
                         )
-                        // One card: the source's name, its server and badges, Download and Play.
-                        LinkGroup {
+                        // No card: the source's name, its server and badges, Download and Play.
+                        Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth()) {
                             LinkRow(
                                 stream = filmSource.stream,
                                 isFilmSource = false,
@@ -517,7 +517,7 @@ internal fun CompactStreamList(
                                     }
                                 }
                             }
-                            SectionHeader(title = count, trailing = parts.joinToString(" · ").takeIf { it.isNotEmpty() })
+                            SectionHeader(title = count, trailing = parts.joinToString(" · ").takeIf { it.isNotEmpty() }, onTrailingClick = onOpenProfiles)
                         }
                     }
                     val bySource = listLinks.groupBy { it.stream.addonId }.entries.toList()
@@ -565,6 +565,7 @@ private fun SectionHeader(
     action: String? = null,
     onAction: (() -> Unit)? = null,
     trailing: String? = null,
+    onTrailingClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
@@ -589,6 +590,18 @@ private fun SectionHeader(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+            // A glass capsule that opens the sort settings.
+            val pill = RoundedCornerShape(percent = 50)
+            Row(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .heightIn(min = 40.dp)
+                    .glass(pill)
+                    .clip(pill)
+                    .then(if (onTrailingClick != null) Modifier.clickable(onClick = onTrailingClick) else Modifier)
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Icon(
                     imageVector = Icons.Rounded.FilterList,
                     contentDescription = null,
@@ -604,6 +617,7 @@ private fun SectionHeader(
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.End,
                 )
+            }
             }
         }
         if (action != null && onAction != null) {
@@ -914,8 +928,7 @@ private fun LinkRow(
                 RoundLinkButton(
                     icon = Icons.Rounded.Download,
                     label = stringResource(Res.string.streams_download_file),
-                    tint = Color.White,
-                    container = Color.White.copy(alpha = 0.14f),
+                    glassTint = null,
                     onClick = { onDownload(stream) },
                 )
                 Spacer(Modifier.width(10.dp))
@@ -923,9 +936,9 @@ private fun LinkRow(
             RoundLinkButton(
                 icon = Icons.Rounded.PlayArrow,
                 label = stringResource(Res.string.action_play),
-                // Dark icon over a light accent (« Blanc »): a white icon on white could not be seen.
-                tint = com.nuvio.app.core.ui.contentOnAccent(tokens.colors.accent),
-                container = if (playFilled) tokens.colors.accent else tokens.colors.accent.copy(alpha = 0.6f),
+                // Glass tinted with the artwork's colour, like the Play button above.
+                glassTint = com.nuvio.app.features.details.LocalDetailArtworkTint.current
+                    ?: com.nuvio.app.core.ui.theme.Glass.DefaultAccent,
                 onClick = onPlay,
             )
         }
@@ -958,18 +971,17 @@ private fun LinkBadge(text: String, tone: LinkBadgeTone) {
 }
 
 @Composable
-private fun RoundLinkButton(icon: ImageVector, label: String, tint: Color, container: Color, onClick: () -> Unit) {
+private fun RoundLinkButton(icon: ImageVector, label: String, glassTint: Color?, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(46.dp)
+            .size(44.dp)
             .nuvioPressScale(pressedScale = 0.88f)
+            .glass(CircleShape, tint = glassTint)
             .clip(CircleShape)
-            .background(container)
-            .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -1056,11 +1068,10 @@ private fun DetailLine(icon: ImageVector, text: String) {
 private fun CircleAction(icon: ImageVector, label: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(50.dp)
+            .size(44.dp)
             .nuvioPressScale(pressedScale = 0.9f)
+            .glass(CircleShape)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.10f))
-            .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -1170,13 +1181,13 @@ private fun FilterPill(
             // The sliding pill behind marks the segment touched; a filter in use gets a dot.
             .clickable(onClick = onClick)
             .semantics { contentDescription = "$label : $value" }
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = value,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
             fontWeight = FontWeight.SemiBold,
             color = Color.White,
             maxLines = 1,
@@ -1187,8 +1198,8 @@ private fun FilterPill(
             Spacer(Modifier.width(5.dp))
             Box(Modifier.size(6.dp).clip(CircleShape).background(MaterialTheme.nuvio.colors.accent))
         }
-        Spacer(Modifier.width(4.dp))
-        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(2.dp))
+        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(16.dp))
     }
 }
 

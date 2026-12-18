@@ -483,8 +483,8 @@ fun MetaDetailsScreen(
         ) {
             when {
             displayedMeta == null && uiState.isLoading -> {
-                // The poster's artwork and title while the details load, instead of a black screen.
-                DetailLoadingPlaceholder(type = type, id = id)
+                // No intermediate poster screen: the details appear as soon as they are loaded.
+                Unit
             }
 
             displayedMeta == null && uiState.errorMessage != null -> {
