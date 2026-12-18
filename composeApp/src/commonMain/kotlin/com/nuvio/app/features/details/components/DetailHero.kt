@@ -117,7 +117,11 @@ fun DetailHero(
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxSize(),
+                    .fillMaxSize()
+                    // The fade is on this unscaled box, as in the original Nuvio: on the image
+                    // itself (zoomed 1.08x) it ended below the hero's edge, which cut the artwork
+                    // on a straight line.
+                    .then(if (cinematicBackground) Modifier.heroFadeOut() else Modifier),
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 val imageUrl = meta.background ?: meta.poster
@@ -144,8 +148,7 @@ fun DetailHero(
                                 translationY = scrollOffset() * 0.5f
                                 scaleX = 1.08f
                                 scaleY = 1.08f
-                        }
-                            .heroFadeOut(),
+                        },
                         alignment = if (isTablet) Alignment.TopCenter else Alignment.Center,
                         contentScale = ContentScale.Crop,
                         onSuccess = { state ->
@@ -178,8 +181,7 @@ fun DetailHero(
                                 translationY = scrollOffset() * 0.5f
                                 scaleX = 1.08f
                                 scaleY = 1.08f
-                            }
-                            .heroFadeOut(),
+                            },
                         onReady = onHeroTrailerReady,
                         onEnded = onHeroTrailerEnded,
                         onError = onHeroTrailerError,

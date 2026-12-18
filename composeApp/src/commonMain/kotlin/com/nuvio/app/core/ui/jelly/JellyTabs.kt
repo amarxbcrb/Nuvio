@@ -60,11 +60,18 @@ internal fun JellyTabRow(
     val tokens = MaterialTheme.nuvio
     val palette = MaterialTheme.themePalette
     // The override applies to both inactive icon glyphs and their labels; selected styling stays themed.
-    val color = if (active) tokens.colors.accent else inactiveColorOverride ?: tokens.colors.textMuted
+    // « Liquid glass » accent is see-through white: the selected tab is drawn in plain white so it
+    // stands out from the others (the translucent accent made it look greyed out).
+    val glassAccent = palette.glassAccent
+    val color = when {
+        active && glassAccent -> Color.White
+        active -> tokens.colors.accent
+        else -> inactiveColorOverride ?: tokens.colors.textMuted
+    }
     val iconSize = if (compactSize) 24.dp else 28.dp
     val labelHeight = if (compactSize) 14.dp else 16.dp
     val iconModifier = Modifier.size(iconSize)
-        .then(if (active) Modifier.gradientMask(palette.accentBrush()) else Modifier)
+        .then(if (active && !glassAccent) Modifier.gradientMask(palette.accentBrush()) else Modifier)
     val iconTint = if (active) Color.White else color
     Row(
         modifier = modifier.padding(4.dp).clearAndSetSemantics {},

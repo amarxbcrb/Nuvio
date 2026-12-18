@@ -136,7 +136,9 @@ internal fun FloatingNavigationBar(
     val tokens = MaterialTheme.nuvio
     val accentColor = tokens.colors.accent
     val selectionHighlightBase = tokens.colors.surface.copy(alpha = NuvioTokens.Opacity.medium)
-    val selectionHighlightFill = accentColor.copy(alpha = accentColor.alpha * 0.2f)
+    // The see-through « Liquid glass » accent needs a brighter pill to show which tab is chosen.
+    val glassAccent = MaterialTheme.themePalette.glassAccent
+    val selectionHighlightFill = accentColor.copy(alpha = accentColor.alpha * if (glassAccent) 0.6f else 0.2f)
     val selectionHighlightRim = remember(accentColor) {
         Brush.verticalGradient(
             listOf(

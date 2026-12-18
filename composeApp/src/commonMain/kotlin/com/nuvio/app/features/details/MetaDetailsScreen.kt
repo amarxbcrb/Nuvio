@@ -385,6 +385,10 @@ fun MetaDetailsScreen(
             comments = result.items
             commentsCurrentPage = result.currentPage
             commentsPageCount = result.pageCount
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // Another language or episode was chosen meanwhile: its own loading takes over. Caught
+            // as an error, the old request blanked the list and stopped the new one's loading.
+            throw e
         } catch (e: Exception) {
             commentsError = e.message ?: getString(Res.string.details_comments_load_failed)
         }
@@ -2465,7 +2469,7 @@ private fun metaSectionHasContent(
         MetaScreenSectionKey.OVERVIEW -> true
         MetaScreenSectionKey.PRODUCTION -> hasProductionSection
         MetaScreenSectionKey.CAST -> meta.cast.isNotEmpty()
-        MetaScreenSectionKey.COMMENTS -> shouldShowComments && (isCommentsLoading || comments.isNotEmpty() || !commentsError.isNullOrBlank())
+        MetaScreenSectionKey.COMMENTS -> shouldShowComments && (isCommentsLoading || comments.isNotEmpty() || !commentsError.isNullOrBlank() || commentsFilterChosen())
         MetaScreenSectionKey.TRAILERS -> hasTrailersSection
         MetaScreenSectionKey.EPISODES -> hasEpisodes
         MetaScreenSectionKey.DETAILS -> hasAdditionalInfoSection
@@ -2539,7 +2543,7 @@ private fun ConfiguredMetaSections(
             MetaScreenSectionKey.OVERVIEW -> true
             MetaScreenSectionKey.PRODUCTION -> hasProductionSection
             MetaScreenSectionKey.CAST -> meta.cast.isNotEmpty()
-            MetaScreenSectionKey.COMMENTS -> shouldShowComments && (isCommentsLoading || comments.isNotEmpty() || !commentsError.isNullOrBlank())
+            MetaScreenSectionKey.COMMENTS -> shouldShowComments && (isCommentsLoading || comments.isNotEmpty() || !commentsError.isNullOrBlank() || commentsFilterChosen())
             MetaScreenSectionKey.TRAILERS -> hasTrailersSection
             MetaScreenSectionKey.EPISODES -> hasEpisodes
             MetaScreenSectionKey.DETAILS -> hasAdditionalInfoSection
@@ -2810,3 +2814,11 @@ private fun Color.blendTowards(target: Color, fraction: Float): Color {
         alpha = alpha + (target.alpha - alpha) * clamped,
     )
 }
+
+
+/**
+ * A language or an episode is chosen in the comments: the section stays, even with nothing to
+ * show, so the choice can be changed back (it vanished as soon as a choice had no comment).
+ */
+private fun commentsFilterChosen(): Boolean =
+    MetaCommentsRepository.filter.value != MetaCommentsFilter()

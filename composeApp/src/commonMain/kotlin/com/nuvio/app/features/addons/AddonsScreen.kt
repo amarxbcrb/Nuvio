@@ -214,12 +214,14 @@ internal fun AddonsSettingsPageContent(
                                     SourceRowAction(
                                         icon = Icons.Rounded.ArrowUpward,
                                         label = stringResource(Res.string.addons_action_up),
+                                        iconOnly = true,
                                     ) { AddonRepository.moveAddon(index, index - 1) }
                                 }
                                 if (index < lastIndex) {
                                     SourceRowAction(
                                         icon = Icons.Rounded.ArrowDownward,
                                         label = stringResource(Res.string.addons_action_down),
+                                        iconOnly = true,
                                     ) { AddonRepository.moveAddon(index, index + 1) }
                                 }
                                 SourceRowAction(

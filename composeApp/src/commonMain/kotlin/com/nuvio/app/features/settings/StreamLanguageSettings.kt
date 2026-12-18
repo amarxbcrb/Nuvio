@@ -38,6 +38,13 @@ import com.nuvio.app.features.streams.StreamLanguagePreferencesRepository
 import com.nuvio.app.features.streams.streamLanguageDisplayName
 import com.nuvio.app.features.streams.languageFlag
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.favorites_search_hint
+import nuvio.composeapp.generated.resources.favorites_group_addons
+import nuvio.composeapp.generated.resources.favorites_group_plugins
+import nuvio.composeapp.generated.resources.favorites_group_extensions
+import nuvio.composeapp.generated.resources.favorites_group_other
+import nuvio.composeapp.generated.resources.favorites_search_empty
+import com.nuvio.app.core.ui.NuvioInputField
 import nuvio.composeapp.generated.resources.settings_cloudstream_language_description
 import nuvio.composeapp.generated.resources.settings_cloudstream_language_section
 import nuvio.composeapp.generated.resources.settings_cloudstream_language_title
@@ -218,6 +225,8 @@ private fun ProfileFavoriteSourcesSection(
     val installed = remember(profile.id, extensionLanguages) {
         com.nuvio.app.features.streams.installedFavoriteSourceOptions()
     }
+    val kinds = remember(installed) { com.nuvio.app.features.streams.installedFavoriteSourceKinds() }
+    var query by remember(profile.id) { mutableStateOf("") }
     fun isFavorite(key: String, favorites: List<String> = pinned): Boolean =
         if ('|' in key) key in favorites else favorites.any { it == key || it.startsWith("$key|") }
     // Favorites first, then the other sources by name. Built once per profile so the rows stay put
@@ -249,8 +258,43 @@ private fun ProfileFavoriteSourcesSection(
                     modifier = Modifier.padding(horizontal = if (isTablet) 20.dp else 16.dp, vertical = 14.dp),
                 )
             }
-            ordered.forEach { entry ->
-                SettingsGroupDivider(isTablet = isTablet)
+        }
+        if (ordered.isNotEmpty()) {
+            NuvioInputField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = stringResource(Res.string.favorites_search_hint),
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+        }
+        val needle = query.trim().lowercase()
+        val visible = if (needle.isEmpty()) ordered else ordered.filter { needle in it.label.lowercase() }
+        if (ordered.isNotEmpty() && visible.isEmpty()) {
+            Text(
+                text = stringResource(Res.string.favorites_search_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.nuvio.colors.textMuted,
+                modifier = Modifier.padding(horizontal = if (isTablet) 20.dp else 16.dp, vertical = 8.dp),
+            )
+        }
+        // One block per kind of source: addons, plugins, CloudStream extensions.
+        visible.groupBy { kinds[it.key.substringBefore('|')] ?: com.nuvio.app.features.streams.FavoriteSourceKind.OTHER }
+            .toSortedMap(compareBy { it.ordinal })
+            .forEach { (kind, entries) ->
+                Text(
+                    text = when (kind) {
+                        com.nuvio.app.features.streams.FavoriteSourceKind.ADDON -> stringResource(Res.string.favorites_group_addons)
+                        com.nuvio.app.features.streams.FavoriteSourceKind.PLUGIN -> stringResource(Res.string.favorites_group_plugins)
+                        com.nuvio.app.features.streams.FavoriteSourceKind.EXTENSION -> stringResource(Res.string.favorites_group_extensions)
+                        com.nuvio.app.features.streams.FavoriteSourceKind.OTHER -> stringResource(Res.string.favorites_group_other)
+                    } + " · ${entries.size}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.nuvio.colors.textMuted,
+                    modifier = Modifier.padding(start = if (isTablet) 20.dp else 16.dp, top = 12.dp, bottom = 6.dp),
+                )
+                SettingsGroup(isTablet = isTablet) {
+            entries.forEachIndexed { index, entry ->
+                if (index > 0) SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
                     title = entry.label,
                     checked = isFavorite(entry.key),
@@ -268,7 +312,8 @@ private fun ProfileFavoriteSourcesSection(
                     },
                 )
             }
-        }
+                }
+            }
     }
 }
 

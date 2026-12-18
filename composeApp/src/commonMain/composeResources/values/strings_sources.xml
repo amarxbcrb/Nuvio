@@ -22,4 +22,10 @@
     <string name="settings_liquid_glass_surface_player_episodes">Player episodes</string>
     <string name="detail_comments_trakt_key_hint">Only the TMDB reviews show. To see every comment, and those of each episode, add your Trakt key in Settings › Integrations.</string>
     <string name="theme_glass">Liquid glass</string>
+    <string name="favorites_search_hint">Search a source</string>
+    <string name="favorites_group_addons">Addons</string>
+    <string name="favorites_group_plugins">Plugins</string>
+    <string name="favorites_group_extensions">CloudStream extensions</string>
+    <string name="favorites_group_other">Other favorites</string>
+    <string name="favorites_search_empty">No source matches.</string>
 </resources>

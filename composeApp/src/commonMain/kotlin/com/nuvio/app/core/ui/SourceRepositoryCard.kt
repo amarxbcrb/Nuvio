@@ -262,9 +262,31 @@ fun SourceRowAction(
     label: String,
     tint: Color = MaterialTheme.nuvio.colors.textPrimary,
     enabled: Boolean = true,
+    // Round button with the icon alone; the label is still read out by TalkBack.
+    iconOnly: Boolean = false,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(18.dp)
+    if (iconOnly) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .nuvioPressScale(pressedScale = 0.94f, enabled = enabled)
+                .clip(shape)
+                .background(Color.White.copy(alpha = 0.07f))
+                .border(0.5.dp, Color.White.copy(alpha = 0.10f), shape)
+                .clickable(enabled = enabled, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon,
+                contentDescription = label,
+                tint = tint.copy(alpha = if (enabled) 1f else 0.4f),
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        return
+    }
     val color = tint.copy(alpha = if (enabled) 1f else 0.4f)
     Row(
         modifier = Modifier
