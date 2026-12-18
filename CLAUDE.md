@@ -50,7 +50,7 @@ Seuls ces fichiers distinguent les deux éditions :
 ## Construire et publier
 
 - Une seule branche : `main`. Chaque push sur `main` lance `.github/workflows/build.yml`.
-- Le workflow construit Nuvio Plus, puis Nuvio Pro si la clé publique est collée, et publie une release `v<MARKETING_VERSION>` avec les deux APK. Il garde les 5 dernières releases, plus `v0.6.23` (version de secours, aussi sur la branche `secours-v0.6.23`).
+- Le workflow construit Nuvio Plus, puis Nuvio Pro si la clé publique est collée, et publie une release `v<MARKETING_VERSION>` avec les deux APK. Il garde les 5 dernières releases, plus les versions de secours `v0.6.23` (branche `secours-v0.6.23`) et `v1.4.0` (branche `secours-v1.4.0`).
 - **Numéros de version (à partir de 1.0.0)** : avant chaque push sur `main`, change `MARKETING_VERSION` dans `iosApp/Configuration/Version.xcconfig` selon le changement :
   - petit changement ou correction : dernier chiffre (`1.0.0` → `1.0.1`) ;
   - nouvelles options ou fonctions : chiffre du milieu (`1.0.2` → `1.1.0`) ;
