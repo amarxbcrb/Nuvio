@@ -67,6 +67,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -103,6 +104,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberModalBottomSheetState
 import coil3.compose.AsyncImage
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.rounded.Search
 import nuvio.composeapp.generated.resources.action_back
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -590,6 +592,10 @@ private fun MobileStreamsLayout(
         CompositionLocalProvider(
             LocalLiquidGlassBackdrop provides if (streamsGlassEnabled) streamsGlassBackdrop else null,
         ) {
+            val streamsListState = androidx.compose.foundation.lazy.rememberLazyListState()
+            val compactHeaderVisible by remember {
+                derivedStateOf { streamsListState.firstVisibleItemIndex > 0 || streamsListState.firstVisibleItemScrollOffset > 520 }
+            }
             CompactStreamList(
                 uiState = uiState,
                 searchQuery = searchQuery,
@@ -602,6 +608,7 @@ private fun MobileStreamsLayout(
                 onDownload = onDownload,
                 onCopyLink = onCopyLink,
                 onOpenProfiles = { showSearchSettings = true },
+                listState = streamsListState,
                 onToggleFavoritesOnly = {
                     StreamSearchScopeRepository.setFavoritesOnly(!StreamSearchScopeRepository.favoritesOnly.value)
                     onRefresh()
@@ -674,6 +681,58 @@ private fun MobileStreamsLayout(
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                         .padding(horizontal = 20.dp, vertical = 10.dp),
                 )
+            }
+
+            // Once the artwork has scrolled away: the episode and its rating, centred between the
+            // round buttons.
+            val compactOverline = if (isEpisode && seasonNumber != null && episodeNumber != null) {
+                stringResource(Res.string.streams_hero_episode_overline, seasonNumber, episodeNumber)
+            } else {
+                title
+            }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = compactHeaderVisible,
+                enter = androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                    .padding(top = 8.dp, start = 72.dp, end = 72.dp)
+                    .height(44.dp),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxHeight(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = compactOverline,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val rating = imdbRating?.takeIf { it.isNotBlank() && it != "0" && it != "N/A" }
+                    val line = androidx.compose.ui.text.buildAnnotatedString {
+                        if (rating != null) {
+                            pushStyle(androidx.compose.ui.text.SpanStyle(color = com.nuvio.app.core.ui.theme.Glass.ImdbColor, fontWeight = FontWeight.SemiBold))
+                            append("IMDb ${rating.replace('.', ',')}")
+                            pop()
+                            if (genres.isNotEmpty()) append(" · ")
+                        }
+                        append(genres.take(2).joinToString(" · "))
+                    }
+                    if (line.isNotEmpty()) {
+                        Text(
+                            text = line,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                            color = Color.White.copy(alpha = 0.75f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
 
             // Refresh, top right, in a glass circle like the back button.
@@ -884,7 +943,7 @@ private fun LinksHero(
                     maxLines = 1,
                 )
             }
-            val logoUrl = logo?.takeIf { it.isNotBlank() && !logoFailed && episodeTitle == null }
+            val logoUrl = logo?.takeIf { it.isNotBlank() && !logoFailed }
             if (logoUrl != null) {
                 AsyncImage(
                     model = logoUrl,
@@ -894,6 +953,20 @@ private fun LinksHero(
                     alignment = Alignment.CenterStart,
                     onError = { logoFailed = true },
                 )
+                // The episode's own name under the series logo, unless it is only « Episode 3 ».
+                val ownName = episodeTitle?.takeIf { name ->
+                    !Regex("""^(é|e)pisode\s*\d+$""", RegexOption.IGNORE_CASE).matches(name.trim())
+                }
+                if (ownName != null) {
+                    Text(
+                        text = ownName,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             } else {
                 Text(
                     text = episodeTitle ?: title,

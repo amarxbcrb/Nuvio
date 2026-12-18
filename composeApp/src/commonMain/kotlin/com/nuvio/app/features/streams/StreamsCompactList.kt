@@ -99,6 +99,7 @@ import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_play
 import nuvio.composeapp.generated.resources.links_all
 import nuvio.composeapp.generated.resources.links_change
+import nuvio.composeapp.generated.resources.detail_short_download
 import nuvio.composeapp.generated.resources.links_clear
 import nuvio.composeapp.generated.resources.links_count
 import nuvio.composeapp.generated.resources.links_favorites_first
@@ -249,6 +250,7 @@ internal fun CompactStreamList(
     onOpenProfiles: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleFavoritesOnly: () -> Unit = {},
+    listState: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
     header: @Composable () -> Unit,
 ) {
     val pinnedSourceIds by rememberPinnedStreamSourceIds()
@@ -306,6 +308,7 @@ internal fun CompactStreamList(
     }
 
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = nuvioSafeBottomPadding(if (showSearchField) 96.dp else 24.dp)),
     ) {
@@ -711,8 +714,8 @@ private fun SourceCard(
         AnimatedVisibility(visible = open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Column {
                 links.forEach { link ->
-                    LinkDivider()
                     LinkRow(
+                        stackedActions = true,
                         stream = link.stream,
                         isFilmSource = link === filmSource,
                         expanded = expandedKey == link.key,
@@ -808,6 +811,8 @@ private fun LinkRow(
     /** Source name in bold above the server line (the « Source actuelle » card). */
     headerName: String? = null,
     playFilled: Boolean = false,
+    /** Two wide « Télécharger » / « Lire » buttons under the details, with an accent edge. */
+    stackedActions: Boolean = false,
 ) {
     val tokens = MaterialTheme.nuvio
     val info = remember(stream) { StreamLanguageDetector.detect(stream, cloudStreamProviderLanguages()[stream.addonId]) }
@@ -832,22 +837,7 @@ private fun LinkRow(
         ?: stream.addonName
     val currentLabel = stringResource(Res.string.links_current)
     val edgeColor = tokens.colors.accent
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .drawBehind {
-                if (isFilmSource) drawRect(edgeColor, size = Size(3.dp.toPx(), size.height))
-            }
-            .alpha(if (enabled) 1f else 0.45f)
-            .combinedClickable(enabled = enabled, onClick = onPlay, onLongClick = onLongPress),
-    ) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val details: @Composable () -> Unit = {
                 if (headerName != null) {
                     Text(
                         text = headerName,
@@ -917,7 +907,59 @@ private fun LinkRow(
                     }
                     stream.behaviorHints.videoSize?.let { LinkBadge(formatLinkSizeShort(it), LinkBadgeTone.Neutral) }
                 }
+                }
+    if (stackedActions) {
+        // Links screen: accent edge on the left, the link's details, then two wide buttons.
+        val tint = com.nuvio.app.features.details.LocalDetailArtworkTint.current
+            ?: com.nuvio.app.core.ui.theme.Glass.DefaultAccent
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)
+                .drawBehind { drawRect(tint.copy(alpha = 0.9f), size = Size(2.dp.toPx(), size.height)) }
+                .alpha(if (enabled) 1f else 0.45f)
+                .combinedClickable(enabled = enabled, onClick = onPlay, onLongClick = onLongPress)
+                .padding(start = 16.dp, top = 10.dp, bottom = 10.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { details() }
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (showDownload) {
+                    WideLinkButton(
+                        icon = Icons.Rounded.Download,
+                        label = stringResource(Res.string.detail_short_download),
+                        glassTint = null,
+                        onClick = { onDownload(stream) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                WideLinkButton(
+                    icon = Icons.Rounded.PlayArrow,
+                    label = stringResource(Res.string.action_play),
+                    glassTint = tint,
+                    onClick = onPlay,
+                    modifier = Modifier.weight(1f),
+                )
             }
+        }
+        return
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .drawBehind {
+                if (isFilmSource) drawRect(edgeColor, size = Size(3.dp.toPx(), size.height))
+            }
+            .alpha(if (enabled) 1f else 0.45f)
+            .combinedClickable(enabled = enabled, onClick = onPlay, onLongClick = onLongPress),
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) { details() }
             Spacer(Modifier.width(10.dp))
             if (showDownload) {
                 RoundLinkButton(
@@ -937,6 +979,25 @@ private fun LinkRow(
                 onClick = onPlay,
             )
         }
+    }
+}
+
+@Composable
+private fun WideLinkButton(icon: ImageVector, label: String, glassTint: Color?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val pill = RoundedCornerShape(percent = 50)
+    Row(
+        modifier = modifier
+            .height(48.dp)
+            .nuvioPressScale(pressedScale = 0.96f)
+            .glass(pill, tint = glassTint)
+            .clip(pill)
+            .clickable(onClick = onClick),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp), fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
     }
 }
 
