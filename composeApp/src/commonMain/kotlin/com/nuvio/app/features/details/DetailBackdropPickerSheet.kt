@@ -24,7 +24,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.GlassCheckRow
+import com.nuvio.app.core.ui.NuvioInputField
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
+import com.nuvio.app.core.ui.NuvioPrimaryButton
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.streams.GlassStreamSheet
 import com.nuvio.app.features.tmdb.TmdbMetadataService
@@ -33,6 +35,9 @@ import nuvio.composeapp.generated.resources.details_background_automatic
 import nuvio.composeapp.generated.resources.details_background_none
 import nuvio.composeapp.generated.resources.details_change_background
 import nuvio.composeapp.generated.resources.details_change_poster
+import nuvio.composeapp.generated.resources.details_artwork_link_hint
+import nuvio.composeapp.generated.resources.details_artwork_link_use
+import nuvio.composeapp.generated.resources.streams_change_image
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -99,6 +104,40 @@ internal fun PosterPickerSheet(
     )
 }
 
+/**
+ * The image at the top of the links screen, for this title (all its episodes): a TMDB background
+ * or any image link. "Automatic" goes back to the episode still or the title's background.
+ */
+@Composable
+internal fun LinksImagePickerSheet(
+    type: String,
+    id: String,
+    onDismiss: () -> Unit,
+    onChanged: (String?) -> Unit,
+) {
+    val chosen = remember(type, id) { DetailBackdropOverrideRepository.get(linksImageKey(type), id) }
+    ArtworkPickerSheet(
+        title = stringResource(Res.string.streams_change_image),
+        loadOptions = { TmdbMetadataService.fetchBackdropOptions(id, type) },
+        selectedUrl = chosen,
+        automaticSelected = chosen == null,
+        columns = 2,
+        aspectRatio = 16f / 9f,
+        onAutomatic = {
+            DetailBackdropOverrideRepository.set(linksImageKey(type), id, null)
+            onChanged(null)
+        },
+        onPick = { full ->
+            DetailBackdropOverrideRepository.set(linksImageKey(type), id, full)
+            onChanged(full)
+        },
+        onDismiss = onDismiss,
+    )
+}
+
+/** Kept apart from the title page's own background choice. */
+internal fun linksImageKey(type: String): String = "links-$type"
+
 @Composable
 private fun ArtworkPickerSheet(
     title: String,
@@ -124,6 +163,25 @@ private fun ArtworkPickerSheet(
                 close()
             },
         )
+        // Any image from the web: its link pasted here.
+        var link by remember { mutableStateOf("") }
+        val cleanLink = link.trim()
+        val linkValid = cleanLink.startsWith("https://") || cleanLink.startsWith("http://")
+        NuvioInputField(
+            value = link,
+            onValueChange = { link = it },
+            placeholder = stringResource(Res.string.details_artwork_link_hint),
+        )
+        if (linkValid) {
+            NuvioPrimaryButton(
+                text = stringResource(Res.string.details_artwork_link_use),
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    onPick(cleanLink)
+                    close()
+                },
+            )
+        }
         val list = options
         when {
             list == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {

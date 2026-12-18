@@ -83,6 +83,22 @@ internal object PlayerPictureInPictureManager {
         mainHandler.postDelayed(exitCheck, 250L)
     }
 
+    /** Whether this device can show the system picture-in-picture window. */
+    fun isSupported(activity: Activity): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    /**
+     * The player's PiP button: opens the window now, playing or paused, and the app goes to the
+     * background (the system shows the home screen behind the window).
+     */
+    fun enterNow(activity: Activity): Boolean {
+        if (!activity.canUsePictureInPicture()) return false
+        if (!sessionState.isActive) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && activity.isInPictureInPictureMode) return true
+        return runCatching { activity.enterPictureInPictureMode(buildParams()) }.getOrDefault(false)
+    }
+
     private fun applyPictureInPictureParams(activity: Activity) {
         if (!activity.canUsePictureInPicture()) return
         if (sessionState == lastAppliedSessionState) return

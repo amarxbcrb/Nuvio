@@ -453,6 +453,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(isEpisode: Boolean) {
         val displayedPositionMs = scrubbingPositionMs ?: playbackSnapshot.positionMs
         val orientationToggleSupported = rememberPlayerOrientationToggleSupported()
         val portraitPlayback by PlayerOrientationPreference.portrait.collectAsStateWithLifecycle()
+        val systemPictureInPicture = rememberSystemPictureInPictureStarter()
         val pipAvailable = isIos && playerSettingsUiState.miniPlayerEnabled &&
             playerController?.isPictureInPictureSupported() == true
         PlayerControlsShell(
@@ -535,6 +536,17 @@ private fun PlayerScreenRuntime.RenderPlayerControls(isEpisode: Boolean) {
                         InAppLogger.info("Player/PiP", "start requested")
                         playerController?.startPictureInPicture()
                         controlsVisible = false
+                    }
+                }
+                // Android: the system window, the app leaves (like YouTube); the mini player if
+                // the window cannot open.
+                !isIos && systemPictureInPicture != null -> {
+                    {
+                        InAppLogger.info("Player/PiP", "system window requested")
+                        controlsVisible = false
+                        if (!systemPictureInPicture() && canHandOffToMiniPlayer()) {
+                            if (handOffToMiniPlayer()) args.onBack()
+                        }
                     }
                 }
                 !isIos && canHandOffToMiniPlayer() -> {

@@ -3,4 +3,7 @@
     <string name="details_background_automatic">Automatic</string>
     <string name="details_background_none">No other background or poster found for this title. TMDB must be enabled with a key.</string>
     <string name="details_change_poster">Change poster</string>
+    <string name="details_artwork_link_hint">Or paste an image link (https://…)</string>
+    <string name="details_artwork_link_use">Use this image</string>
+    <string name="streams_change_image">Change image</string>
 </resources>

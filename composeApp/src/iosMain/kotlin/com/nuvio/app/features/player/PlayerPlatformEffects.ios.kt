@@ -155,3 +155,6 @@ private class IOSPlayerGestureController : PlayerGestureController {
         UIScreen.mainScreen.brightness = originalBrightness
     }
 }
+
+@Composable
+actual fun rememberSystemPictureInPictureStarter(): (() -> Boolean)? = null

@@ -240,3 +240,10 @@ private class AndroidPlayerGestureController(
             .coerceIn(0, 255)
             .toFloat() / 255f
 }
+
+@Composable
+actual fun rememberSystemPictureInPictureStarter(): (() -> Boolean)? {
+    val activity = LocalContext.current.findActivity() ?: return null
+    if (!PlayerPictureInPictureManager.isSupported(activity)) return null
+    return remember(activity) { { PlayerPictureInPictureManager.enterNow(activity) } }
+}

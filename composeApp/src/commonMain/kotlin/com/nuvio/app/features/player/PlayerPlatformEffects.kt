@@ -92,6 +92,14 @@ expect fun ManagePlayerPictureInPicture(
 @Composable
 expect fun rememberIsInPictureInPicture(): Boolean
 
+/**
+ * Opens the system picture-in-picture window now and leaves the app (the player's PiP button,
+ * like YouTube). Null where the system window cannot be opened this way. The lambda returns
+ * false when the window did not open.
+ */
+@Composable
+expect fun rememberSystemPictureInPictureStarter(): (() -> Boolean)?
+
 @Composable
 fun rememberPlayerGestureController(restoreBrightness: Boolean): PlayerGestureController? {
     val controller = rememberPlatformPlayerGestureController() ?: return null

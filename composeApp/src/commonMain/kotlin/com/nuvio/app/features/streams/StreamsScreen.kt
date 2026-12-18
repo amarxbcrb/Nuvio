@@ -258,7 +258,25 @@ fun StreamsScreen(
             ?.background?.takeIf { it.isNotBlank() }
     }
     val stableBackground = titleBackground ?: background
-    val heroArtwork = if (isEpisode) {
+    // The image the user picked for this title's links screen (long-press on it), if any.
+    var chosenLinksImage by remember(parentMetaType, parentMetaId) {
+        mutableStateOf(
+            com.nuvio.app.features.details.DetailBackdropOverrideRepository.get(
+                com.nuvio.app.features.details.linksImageKey(parentMetaType),
+                parentMetaId,
+            ),
+        )
+    }
+    var showLinksImagePicker by remember { mutableStateOf(false) }
+    if (showLinksImagePicker) {
+        com.nuvio.app.features.details.LinksImagePickerSheet(
+            type = parentMetaType,
+            id = parentMetaId,
+            onDismiss = { showLinksImagePicker = false },
+            onChanged = { chosenLinksImage = it },
+        )
+    }
+    val heroArtwork = chosenLinksImage ?: if (isEpisode) {
         episodeThumbnail ?: stableBackground ?: poster
     } else {
         stableBackground ?: poster
@@ -426,6 +444,7 @@ fun StreamsScreen(
                 logo = logo,
                 heroArtwork = heroArtwork,
                 backdrop = stableBackground ?: poster,
+                onChangeImage = { showLinksImagePicker = true },
                 genres = remember(parentMetaType, parentMetaId) {
                     com.nuvio.app.features.details.MetaDetailsRepository.peek(parentMetaType, parentMetaId)?.genres.orEmpty()
                 },
@@ -505,6 +524,7 @@ private fun MobileStreamsLayout(
     logo: String?,
     heroArtwork: String?,
     backdrop: String?,
+    onChangeImage: () -> Unit,
     genres: List<String>,
     imdbRating: String? = null,
     seasonNumber: Int?,
@@ -580,6 +600,7 @@ private fun MobileStreamsLayout(
                 // printed on it, which doubled the chips below.
                 LinksHero(
                     image = heroArtwork ?: backdrop,
+                    onLongPress = onChangeImage,
                     blurImage = isEpisode && blurEpisodeThumbnail,
                     logo = logo,
                     title = title,
@@ -769,9 +790,27 @@ private fun LinksHero(
     genres: List<String>,
     fadeTo: Color,
     blurImage: Boolean = false,
+    onLongPress: (() -> Unit)? = null,
 ) {
     var logoFailed by remember(logo) { mutableStateOf(false) }
-    Box(modifier = Modifier.fillMaxWidth().height(400.dp)) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(400.dp)
+            // Long-press on the artwork: "Change image", like the title page's background.
+            .then(
+                if (onLongPress != null) {
+                    Modifier.combinedClickable(
+                        interactionSource = null,
+                        indication = null,
+                        onClick = {},
+                        onLongClick = onLongPress,
+                    )
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
         if (image != null) {
             // The artwork itself fades out (alpha mask) over its lower half, so it melts into
             // what is behind it instead of ending on a visible line.

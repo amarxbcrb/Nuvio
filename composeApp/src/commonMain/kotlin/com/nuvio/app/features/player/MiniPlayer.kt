@@ -150,7 +150,9 @@ internal fun PlayerScreenRuntime.BindMiniPlayerEffects(presentation: Boolean?) {
         }
     }
     PlatformBackHandler(enabled = presentation == false) {
-        if (!handOffToMiniPlayer()) flushWatchProgress()
+        // Back keeps the video in the small window only while it plays; paused, it just closes.
+        val keepPlaying = playbackSnapshot.isPlaying && handOffToMiniPlayer()
+        if (!keepPlaying) flushWatchProgress()
         args.onBack()
     }
 }
