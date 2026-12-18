@@ -21,4 +21,5 @@
     <string name="addons_action_remove">Remove</string>
     <string name="settings_liquid_glass_surface_player_episodes">Player episodes</string>
     <string name="detail_comments_trakt_key_hint">Only the TMDB reviews show. To see every comment, and those of each episode, add your Trakt key in Settings › Integrations.</string>
+    <string name="theme_glass">Liquid glass</string>
 </resources>

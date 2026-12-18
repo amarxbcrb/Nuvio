@@ -14,6 +14,11 @@ data class ThemeColorPalette(
     val background: Color = Color(0xFF0D0D0D),
     val backgroundElevated: Color = Color(0xFF1A1A1A),
     val backgroundCard: Color = Color(0xFF242424),
+    /**
+     * « Liquid glass » accent: buttons and selections are translucent glass (a light sheen with
+     * white text) instead of a solid colour.
+     */
+    val glassAccent: Boolean = false,
 )
 
 object ThemeColors {
@@ -173,6 +178,22 @@ object ThemeColors {
         backgroundCard = Color(0xFF222222),
     )
 
+    /** Translucent white like iOS glass buttons: the screen behind shows through the fills. */
+    val Glass = ThemeColorPalette(
+        secondary = Color.White.copy(alpha = 0.42f),
+        secondaryVariant = Color.White.copy(alpha = 0.22f),
+        accentGradient = listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.16f)),
+        nativeAccentHex = "#E9EDF2",
+        onSecondary = Color.White,
+        onSecondaryVariant = Color.White,
+        focusRing = Color(0xFFFFFFFF),
+        focusBackground = Color(0xFF2E3138),
+        background = Color(0xFF0B0C0F),
+        backgroundElevated = Color(0xFF17181C),
+        backgroundCard = Color(0xFF202227),
+        glassAccent = true,
+    )
+
     fun getColorPalette(
         theme: AppTheme,
         customColors: CustomThemeColors = CustomThemeColors.Default,
@@ -190,5 +211,6 @@ object ThemeColors {
         AppTheme.AMBER -> Amber
         AppTheme.ROSE -> Rose
         AppTheme.WHITE -> White
+        AppTheme.GLASS -> Glass
     }
 }

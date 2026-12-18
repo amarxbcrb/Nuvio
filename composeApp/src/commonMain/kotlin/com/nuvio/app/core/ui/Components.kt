@@ -9,6 +9,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -387,7 +388,15 @@ fun NuvioPrimaryButton(
             .fillMaxWidth()
             .height(NuvioTokens.Space.s48 + NuvioTokens.Space.s4)
             .clip(tokens.shapes.button)
-            .background(containerBrush),
+            .background(containerBrush)
+            // « Liquid glass » accent: a thin light edge, like the iOS glass buttons.
+            .then(
+                if (palette.glassAccent) {
+                    Modifier.border(0.8.dp, Color.White.copy(alpha = 0.28f), tokens.shapes.button)
+                } else {
+                    Modifier
+                },
+            ),
         enabled = enabled,
         shape = tokens.shapes.button,
         colors = ButtonDefaults.buttonColors(
