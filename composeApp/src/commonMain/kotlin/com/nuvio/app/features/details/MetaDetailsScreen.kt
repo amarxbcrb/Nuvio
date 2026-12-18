@@ -1526,7 +1526,7 @@ fun MetaDetailsScreen(
                                     }
                                 }
 
-                                if (!useTabletLayout && backgroundMode.usesBackdropBackground && heroHeightPx.intValue > 0) {
+                                if (!useTabletLayout && dominantColorEnabled && heroHeightPx.intValue > 0) {
                                     val blendColor = dominantBackdropColor.takeIf { dominantColorEnabled }
                                         ?: colorScheme.background
                                     Box(
