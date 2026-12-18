@@ -813,7 +813,9 @@ private fun PlayButton(
             color = if (playEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant,
             // White on any saturated accent (red, blue…), dark only on a very light one (white, gold).
             contentColor = if (playEnabled) {
-                if (MaterialTheme.nuvio.colors.accent.luminance() > 0.6f) Color(0xFF111111) else Color.White
+                // Soft dark grey rather than pure black on a light accent, like the original app.
+                com.nuvio.app.core.ui.contentOnAccent(MaterialTheme.nuvio.colors.accent)
+                    .let { if (it == Color.White) it else Color(0xFF2B2B2B) }
             } else {
                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
             },
@@ -843,7 +845,7 @@ private fun PlayButton(
                 Text(
                     text = playLabel,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

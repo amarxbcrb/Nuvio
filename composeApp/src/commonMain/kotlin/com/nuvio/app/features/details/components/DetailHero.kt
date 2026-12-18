@@ -81,6 +81,8 @@ fun DetailHero(
     onHeroTrailerEnded: () -> Unit = {},
     onHeroTrailerError: () -> Unit = {},
     onBackdropLongClick: (() -> Unit)? = null,
+    // Blurred artwork behind the page (Liquid glass): the image melts into it, no colour band.
+    cinematicBackground: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(
@@ -224,6 +226,7 @@ fun DetailHero(
                     }
                 }
 
+                if (!cinematicBackground) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -243,6 +246,7 @@ fun DetailHero(
                             ),
                         ),
                 )
+                }
 
                 Column(
                     modifier = Modifier
@@ -304,14 +308,16 @@ private fun Modifier.heroFadeOut(): Modifier =
     graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
+            // Same soft curve as the original Nuvio: full image down to 58%, then a smooth fade.
             drawRect(
                 brush = Brush.verticalGradient(
-                    colorStops = arrayOf(
-                        0.0f to Color.Black,
-                        0.55f to Color.Black,
-                        0.82f to Color.Black.copy(alpha = 0.45f),
-                        1.0f to Color.Transparent,
-                    ),
+                    colorStops = Array(17) { index ->
+                        val t = index / 16f
+                        val progress = t * t * t * (t * (t * 6f - 15f) + 10f)
+                        t to Color.Black.copy(alpha = 1f - progress)
+                    },
+                    startY = size.height * 0.58f,
+                    endY = size.height,
                 ),
                 blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
             )

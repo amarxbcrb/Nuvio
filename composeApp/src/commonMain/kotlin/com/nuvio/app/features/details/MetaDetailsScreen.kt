@@ -1273,7 +1273,7 @@ fun MetaDetailsScreen(
                                     MetaScreenBackgroundMode.Cinematic -> if (backdropUrl != null && com.nuvio.app.core.ui.glass.LiquidGlassSettings.enabled) {
                                         val cinematicModifier = Modifier
                                             .fillMaxSize()
-                                            .blur(16.dp)
+                                            .blur(48.dp)
                                             .nuvioBackdropSource(cinematicArtworkBackdrop)
                                         val heroPainter = heroBackdropPainter
                                         if (heroPainter != null) {
@@ -1291,10 +1291,18 @@ fun MetaDetailsScreen(
                                                 contentScale = ContentScale.Crop,
                                             )
                                         }
+                                        // Black shade like the original Nuvio: lighter at the top, where
+                                        // the sharp artwork melts in, darker toward the bottom.
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxSize()
-                                                .background(colorScheme.background.copy(alpha = 0.72f)),
+                                                .background(
+                                                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                                                        0f to Color.Black.copy(alpha = 0.34f),
+                                                        0.55f to Color.Black.copy(alpha = 0.48f),
+                                                        1f to Color.Black.copy(alpha = 0.64f),
+                                                    ),
+                                                ),
                                         )
                                     }
                                     MetaScreenBackgroundMode.DominantColor -> {
@@ -1361,6 +1369,8 @@ fun MetaDetailsScreen(
                                                 meta = meta,
                                                 isTablet = isTablet,
                                                 onBackdropLongClick = openBackdropPicker,
+                                                cinematicBackground = backgroundMode == MetaScreenBackgroundMode.Cinematic &&
+                                                    backdropUrl != null && com.nuvio.app.core.ui.glass.LiquidGlassSettings.enabled,
                                                 contentMaxWidth = contentMaxWidth,
                                                 scrollOffset = heroScrollOffset,
                                                 stretchPx = { heroStretchState.stretchPx },

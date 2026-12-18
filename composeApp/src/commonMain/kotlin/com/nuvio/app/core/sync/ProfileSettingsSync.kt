@@ -201,6 +201,8 @@ object ProfileSettingsSync {
             // account: without this, adding one was never sent, and the next start brought back the
             // account's older list over it (favorites "not saved").
             PinnedStreamSourcesRepository.pinnedSourceIds.map { "pinned_stream_sources" },
+            com.nuvio.app.features.streams.StreamProfileRepository.profiles.map { "link_profiles" },
+            com.nuvio.app.features.streams.PinnedStreamSourcesRepository.disabledSourceIds.map { "disabled_sources" },
             DebridSettingsRepository.uiState.map { "debrid" },
             TmdbSettingsRepository.uiState.map { "tmdb" },
             MdbListSettingsRepository.uiState.map { "mdblist" },
@@ -257,7 +259,11 @@ object ProfileSettingsSync {
                     PROFILE_PLAYER_SETTINGS_FEATURE,
                     PlayerSettingsStorage.exportToSyncPayload(),
                 ),
-                streamBadgeSettings = StreamBadgeSettingsStorage.exportToSyncPayload(),
+                streamBadgeSettings = JsonObject(
+                    StreamBadgeSettingsStorage.exportToSyncPayload() +
+                        (com.nuvio.app.features.streams.LinkProfilesSync.PAYLOAD_KEY to
+                            com.nuvio.app.features.streams.LinkProfilesSync.export()),
+                ),
                 debridSettings = withoutProfileCredentials(
                     PROFILE_DEBRID_SETTINGS_FEATURE,
                     DebridSettingsStorage.exportToSyncPayload(),
@@ -319,6 +325,11 @@ object ProfileSettingsSync {
 
         StreamBadgeSettingsStorage.replaceFromSyncPayload(blob.features.streamBadgeSettings)
         StreamBadgeSettingsRepository.onProfileChanged()
+        // The other watching profiles and their favorites (the first one's are in the payload above).
+        com.nuvio.app.features.streams.LinkProfilesSync.apply(
+            blob.features.streamBadgeSettings[com.nuvio.app.features.streams.LinkProfilesSync.PAYLOAD_KEY]
+                as? JsonObject,
+        )
         PinnedStreamSourcesRepository.onProfileChanged()
         StreamSearchScopeRepository.onProfileChanged()
         StreamLanguagePreferencesRepository.onProfileChanged()
