@@ -19,4 +19,6 @@
     <string name="addons_action_refresh">Actualiser</string>
     <string name="addons_action_configure">Configurer</string>
     <string name="addons_action_remove">Retirer</string>
+    <string name="settings_liquid_glass_surface_player_episodes">Épisodes du lecteur</string>
+    <string name="detail_comments_trakt_key_hint">Seuls les avis TMDB s’affichent. Pour voir tous les commentaires, et ceux de chaque épisode, ajoute ta clé Trakt dans Réglages › Intégrations.</string>
 </resources>

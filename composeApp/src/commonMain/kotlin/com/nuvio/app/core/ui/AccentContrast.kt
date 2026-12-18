@@ -9,3 +9,7 @@ import androidx.compose.ui.graphics.luminance
  */
 fun checkedSwitchThumbColor(accent: Color): Color =
     if (accent.luminance() > 0.6f) Color(0xFF111111) else Color.White
+
+/** Text and icons drawn over the accent: dark over a light accent (« Blanc »), else white. */
+fun contentOnAccent(accent: Color): Color =
+    if (accent.luminance() > 0.6f) Color(0xFF111111) else Color.White

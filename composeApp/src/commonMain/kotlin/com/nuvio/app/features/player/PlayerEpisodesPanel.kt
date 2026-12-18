@@ -113,6 +113,8 @@ fun PlayerEpisodesPanel(
         onDismiss = onDismiss,
         modifier = modifier,
         floating = true,
+        // Its own Liquid glass element (Réglages > Liquid glass > Épisodes du lecteur).
+        glassSurface = com.nuvio.app.core.ui.glass.GlassSurface.PLAYER_EPISODES,
     ) {
         Column(
             modifier = Modifier

@@ -72,10 +72,12 @@ internal fun PlayerSidePanel(
     modifier: Modifier = Modifier,
     /** A card that floats away from the edges, rounded on every corner (the episodes panel). */
     floating: Boolean = false,
+    /** The Liquid glass element the panel follows (its own one for the episodes). */
+    glassSurface: com.nuvio.app.core.ui.glass.GlassSurface = com.nuvio.app.core.ui.glass.GlassSurface.PLAYER_PANELS,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     androidx.compose.runtime.CompositionLocalProvider(
-        com.nuvio.app.core.ui.glass.LocalGlassSurface provides com.nuvio.app.core.ui.glass.GlassSurface.PLAYER_PANELS,
+        com.nuvio.app.core.ui.glass.LocalGlassSurface provides glassSurface,
     ) {
     val tokens = MaterialTheme.nuvio
     val backgroundInteraction = remember { MutableInteractionSource() }
@@ -123,7 +125,7 @@ internal fun PlayerSidePanel(
                         )
                         .clip(shape)
                         .ambientLiquidGlass(
-                            surface = com.nuvio.app.core.ui.glass.GlassSurface.PLAYER_PANELS,
+                            surface = glassSurface,
                             shape = shape,
                             tint = if (floating) {
                                 Color(0xFF0F1724).copy(alpha = 0.62f)

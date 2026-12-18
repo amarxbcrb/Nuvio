@@ -68,6 +68,8 @@ enum class GlassSurface(val key: String) {
     PLAYER("player"),
     /** Player panels: episodes, sources, subtitles, speed, quality, info. */
     PLAYER_PANELS("player_panels"),
+    /** The episodes panel of the player (season, episode cards, play buttons). */
+    PLAYER_EPISODES("player_episodes"),
     /** Player cards: skip intro, next episode, recommendation. */
     PLAYER_CARDS("player_cards"),
     CONTEXT_MENU("menu"),
@@ -282,7 +284,9 @@ data class LiquidGlassStyle(
     companion object {
         val Default = LiquidGlassStyle()
 
-        private const val EncodingVersion = "4"
+        private const val EncodingVersion = "5"
+        /** Saved before the episodes panel had its own setting: it follows the player panels. */
+        private const val BeforeEpisodesVersion = "4"
         private const val PreviousSurfacesVersion = "3"
         private const val SurfacesEncodingVersion = "2"
         private const val SurfaceSeparator = ","
@@ -294,7 +298,7 @@ data class LiquidGlassStyle(
             if (raw.isNullOrBlank()) return Default
             val parts = raw.split(Separator)
             val (vibrancyAt, highlightAt, shadowAt, lensAt) = when (parts.firstOrNull()) {
-                EncodingVersion, PreviousSurfacesVersion, SurfacesEncodingVersion -> listOf(2, 3, 4, 5)
+                EncodingVersion, BeforeEpisodesVersion, PreviousSurfacesVersion, SurfacesEncodingVersion -> listOf(2, 3, 4, 5)
                 LegacyEncodingVersion -> listOf(5, 7, 8, 9)
                 else -> return Default
             }
@@ -311,13 +315,23 @@ data class LiquidGlassStyle(
                 shadow = flag(shadowAt, Default.shadow),
                 selectionLens = flag(lensAt, Default.selectionLens),
                 surfaces = when (parts.firstOrNull()) {
-                    EncodingVersion, PreviousSurfacesVersion -> {
+                    EncodingVersion, BeforeEpisodesVersion, PreviousSurfacesVersion -> {
                         val saved = parts.getOrNull(6)
                             ?.split(SurfaceSeparator)
                             ?.mapNotNull(GlassSurface::fromKey)
                             ?.toSet()
                             ?: Default.surfaces
-                        if (parts.firstOrNull() == PreviousSurfacesVersion) saved + GlassSurface.addedInVersion4 else saved
+                        val withVersion4 = if (parts.firstOrNull() == PreviousSurfacesVersion) {
+                            saved + GlassSurface.addedInVersion4
+                        } else {
+                            saved
+                        }
+                        // The episodes panel used the player panels' choice until it had its own.
+                        if (parts.firstOrNull() != EncodingVersion && GlassSurface.PLAYER_PANELS in withVersion4) {
+                            withVersion4 + GlassSurface.PLAYER_EPISODES
+                        } else {
+                            withVersion4
+                        }
                     }
                     else -> Default.surfaces
                 },

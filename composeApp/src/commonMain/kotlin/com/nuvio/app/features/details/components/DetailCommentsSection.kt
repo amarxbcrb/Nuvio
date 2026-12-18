@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.nuvio.app.core.ui.SkeletonBlock
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.nuvioHorizontalScrollBleed
+import androidx.compose.runtime.remember
 import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
 import com.nuvio.app.features.trakt.TraktCommentReview
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -82,6 +83,20 @@ fun DetailCommentsSection(
         }
         CommentsFilterRow(episodes = episodes, horizontalScrollPadding = horizontalScrollPadding)
         Spacer(modifier = Modifier.height(12.dp))
+        // Without a Trakt key only the TMDB reviews show (often one or two, and none per episode).
+        val userTraktKey by com.nuvio.app.features.trakt.TraktCredentials.userClientId
+            .collectAsStateWithLifecycle()
+        val hasTraktKey = remember(userTraktKey) {
+            com.nuvio.app.features.trakt.TraktCredentials.clientId.isNotBlank()
+        }
+        if (!hasTraktKey) {
+            Text(
+                text = stringResource(Res.string.detail_comments_trakt_key_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+        }
 
         when {
             isLoading -> {

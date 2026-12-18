@@ -849,7 +849,7 @@ private fun LinkRow(
                             text = tag,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
+                            color = com.nuvio.app.core.ui.contentOnAccent(tokens.colors.accent),
                             maxLines = 1,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(percent = 50))
@@ -905,7 +905,8 @@ private fun LinkRow(
             RoundLinkButton(
                 icon = Icons.Rounded.PlayArrow,
                 label = stringResource(Res.string.action_play),
-                tint = Color.White,
+                // Dark icon over a light accent (« Blanc »): a white icon on white could not be seen.
+                tint = com.nuvio.app.core.ui.contentOnAccent(tokens.colors.accent),
                 container = if (playFilled) tokens.colors.accent else tokens.colors.accent.copy(alpha = 0.6f),
                 onClick = onPlay,
             )
@@ -1093,15 +1094,15 @@ private fun PlayButton(title: String, subtitle: String, progress: Float? = null,
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
+            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = com.nuvio.app.core.ui.contentOnAccent(accent), modifier = Modifier.size(32.dp))
             Spacer(Modifier.width(8.dp))
             // Title and source on two tight lines, no extra height.
             Column {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = com.nuvio.app.core.ui.contentOnAccent(accent), maxLines = 1)
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.82f),
+                    color = com.nuvio.app.core.ui.contentOnAccent(accent).copy(alpha = 0.82f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

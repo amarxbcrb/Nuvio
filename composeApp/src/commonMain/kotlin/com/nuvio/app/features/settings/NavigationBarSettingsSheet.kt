@@ -950,6 +950,7 @@ private val GlassSurface.labelRes: StringResource
         GlassSurface.SOURCES -> Res.string.settings_liquid_glass_surface_sources
         GlassSurface.PLAYER -> Res.string.settings_liquid_glass_surface_player
         GlassSurface.PLAYER_PANELS -> Res.string.settings_liquid_glass_surface_player_panels
+        GlassSurface.PLAYER_EPISODES -> Res.string.settings_liquid_glass_surface_player_episodes
         GlassSurface.PLAYER_CARDS -> Res.string.settings_liquid_glass_surface_player_cards
         GlassSurface.CONTEXT_MENU -> Res.string.settings_liquid_glass_surface_menu
         GlassSurface.PROFILE_MENU -> Res.string.settings_liquid_glass_surface_profile
@@ -969,6 +970,7 @@ private val GlassSurfaceGroups: List<Pair<StringResource, List<GlassSurface>>> =
         GlassSurface.SOURCES,
         GlassSurface.PLAYER,
         GlassSurface.PLAYER_PANELS,
+        GlassSurface.PLAYER_EPISODES,
         GlassSurface.PLAYER_CARDS,
     ),
     Res.string.settings_liquid_glass_group_menus to listOf(
@@ -1160,7 +1162,7 @@ private fun GlassSurfacePreview(surface: GlassSurface, label: String) {
                     Icon(it, contentDescription = null, tint = white, modifier = Modifier.size(22.dp))
                 }
             }
-            GlassSurface.PLAYER_PANELS -> Column(
+            GlassSurface.PLAYER_PANELS, GlassSurface.PLAYER_EPISODES -> Column(
                 Modifier.align(Alignment.CenterEnd).padding(8.dp).width(150.dp).fillMaxHeight()
                     .glass(RoundedCornerShape(18.dp)).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
