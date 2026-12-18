@@ -1074,7 +1074,9 @@ private fun formatLinkSize(bytes: Long): String {
 @Composable
 private fun PlayButton(title: String, subtitle: String, progress: Float? = null, onClick: () -> Unit) {
     val tokens = MaterialTheme.nuvio
-    val accent = tokens.colors.accent
+    // « Liquid glass » accent: the artwork's colour (set by the links screen), else the accent.
+    val accent = com.nuvio.app.features.details.LocalDetailArtworkTint.current?.copy(alpha = 0.85f)
+        ?: tokens.colors.accent
     val pill = RoundedCornerShape(percent = 50)
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()) {
         Row(

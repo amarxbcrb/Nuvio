@@ -171,12 +171,7 @@ fun DetailActionButtons(
                 PlaySourceLine(source = source, modifier = Modifier.fillMaxWidth())
             }
             if (iconActions.isNotEmpty()) {
-                DetailIconActionRow(
-                    actions = iconActions,
-                    preferredSize = iconButtonSize,
-                    preferredSpacing = if (isTablet) 20.dp else 16.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                DetailLabeledActionRow(actions = iconActions, modifier = Modifier.fillMaxWidth())
             }
             onRateClick?.let { rate ->
                 UserRatingStars(
@@ -714,6 +709,55 @@ private fun DetailIconActionRow(
     }
 }
 
+/**
+ * The actions as an icon with its name below, without a circle (« Annonce », « Télécharger »…),
+ * spread over the width.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DetailLabeledActionRow(
+    actions: List<DetailSecondaryAction>,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        actions.forEach { action ->
+            val tint = if (action.isActive) {
+                com.nuvio.app.features.details.LocalDetailArtworkTint.current
+                    ?.let { Color.White } ?: MaterialTheme.nuvio.colors.accent
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .combinedClickable(
+                        onClick = action.onClick,
+                        onLongClick = action.onLongClick,
+                        role = Role.Button,
+                    )
+                    .padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (action.drawable != null) {
+                    Icon(painterResource(action.drawable), contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+                } else {
+                    Icon(action.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+                }
+                Text(
+                    text = action.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (action.isActive) FontWeight.SemiBold else FontWeight.Normal,
+                    color = tint.copy(alpha = if (action.isActive) 1f else 0.82f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DetailIconAction(
@@ -796,7 +840,9 @@ private fun PlayButton(
                 .then(
                     if (playEnabled) {
                         // Same as « Reprendre » on the links screen: light at the top, thin light edge.
-                        val accent = MaterialTheme.nuvio.colors.accent
+                        // « Liquid glass » accent: the artwork's colour instead of a fixed one.
+                        val accent = com.nuvio.app.features.details.LocalDetailArtworkTint.current
+                            ?.copy(alpha = 0.78f) ?: MaterialTheme.nuvio.colors.accent
                         Modifier
                             .clip(playShape)
                             .background(
@@ -814,8 +860,12 @@ private fun PlayButton(
             // White on any saturated accent (red, blue…), dark only on a very light one (white, gold).
             contentColor = if (playEnabled) {
                 // Soft dark grey rather than pure black on a light accent, like the original app.
-                com.nuvio.app.core.ui.contentOnAccent(MaterialTheme.nuvio.colors.accent)
-                    .let { if (it == Color.White) it else Color(0xFF2B2B2B) }
+                if (com.nuvio.app.features.details.LocalDetailArtworkTint.current != null) {
+                    Color.White
+                } else {
+                    com.nuvio.app.core.ui.contentOnAccent(MaterialTheme.nuvio.colors.accent)
+                        .let { if (it == Color.White) it else Color(0xFF2B2B2B) }
+                }
             } else {
                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
             },

@@ -69,6 +69,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.nuvio.app.core.ui.themePalette
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.graphicsLayer
@@ -1197,10 +1198,18 @@ fun MetaDetailsScreen(
                     }
                     val dominantColorEnabled = backgroundMode == MetaScreenBackgroundMode.DominantColor &&
                         !backdropUrl.isNullOrBlank()
+                    // « Liquid glass » accent: buttons and background take the artwork's colour.
+                    val adaptiveGlass = MaterialTheme.themePalette.glassAccent && !backdropUrl.isNullOrBlank()
                     val extractedDominantColor = rememberArtworkDominantColor(
                         url = backdropUrl,
-                        enabled = dominantColorEnabled,
+                        enabled = dominantColorEnabled || adaptiveGlass,
                     )
+                    val artworkTint by animateColorAsState(
+                        targetValue = extractedDominantColor?.asGlassTint() ?: Color.Transparent,
+                        animationSpec = tween(durationMillis = 420, easing = LinearOutSlowInEasing),
+                        label = "detail_artwork_tint",
+                    )
+                    val adaptiveTint = artworkTint.takeIf { adaptiveGlass && extractedDominantColor != null }
                     val dominantBackdropTargetColor = if (dominantColorEnabled && extractedDominantColor != null) {
                         dominantBackdropBlendColor(extractedDominantColor, colorScheme.background)
                     } else {
@@ -1248,6 +1257,7 @@ fun MetaDetailsScreen(
                         ) {
                             CompositionLocalProvider(
                                 LocalLiquidGlassBackdrop provides if (cinematicGlassEnabled) cinematicArtworkBackdrop else null,
+                                LocalDetailArtworkTint provides adaptiveTint,
                             ) {
                                 if (useTabletLayout) {
                                     Box(
@@ -1293,6 +1303,20 @@ fun MetaDetailsScreen(
                                                 contentDescription = null,
                                                 modifier = cinematicModifier,
                                                 contentScale = ContentScale.Crop,
+                                            )
+                                        }
+                                        // The artwork's colour over the blur (« Liquid glass » accent).
+                                        if (adaptiveTint != null) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .background(
+                                                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                                                            0f to adaptiveTint.copy(alpha = 0.22f),
+                                                            0.5f to adaptiveTint.copy(alpha = 0.38f),
+                                                            1f to adaptiveTint.copy(alpha = 0.30f),
+                                                        ),
+                                                    ),
                                             )
                                         }
                                         // Black shade like the original Nuvio: lighter at the top, where

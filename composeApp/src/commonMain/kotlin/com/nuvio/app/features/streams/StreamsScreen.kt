@@ -102,6 +102,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberModalBottomSheetState
 import coil3.compose.AsyncImage
+import com.nuvio.app.core.ui.themePalette
+import com.nuvio.app.features.details.asGlassTint
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.core.ui.shimmer
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
@@ -551,6 +553,13 @@ private fun MobileStreamsLayout(
         com.nuvio.app.core.ui.glass.GlassAppearance.isEnabledFor(com.nuvio.app.core.ui.glass.GlassSurface.SOURCES)
     val streamsGlassEnabled = cinematicBackground
     var showSearchSettings by remember { mutableStateOf(false) }
+    // « Liquid glass » accent: the background and the resume button take the artwork's colour.
+    val adaptiveGlass = cinematicBackground && MaterialTheme.themePalette.glassAccent
+    val artworkColor = com.nuvio.app.core.ui.rememberArtworkDominantColor(url = heroArtwork, enabled = adaptiveGlass)
+    val adaptiveTint = artworkColor?.takeIf { adaptiveGlass }?.asGlassTint()
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.nuvio.app.features.details.LocalDetailArtworkTint provides adaptiveTint,
+    ) {
     Box(modifier = modifier.fillMaxSize()) {
         if (cinematicBackground) {
             AsyncImage(
@@ -572,11 +581,24 @@ private fun MobileStreamsLayout(
                             colorStops = arrayOf(
                                 0.0f to MaterialTheme.colorScheme.background.copy(alpha = 0.45f),
                                 0.35f to MaterialTheme.colorScheme.background.copy(alpha = 0.62f),
-                                1.0f to MaterialTheme.colorScheme.background.copy(alpha = 0.90f),
+                                1.0f to MaterialTheme.colorScheme.background.copy(alpha = if (adaptiveTint != null) 0.70f else 0.90f),
                             ),
                         ),
                     ),
             )
+            if (adaptiveTint != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0f to adaptiveTint.copy(alpha = 0.18f),
+                                0.5f to adaptiveTint.copy(alpha = 0.34f),
+                                1f to adaptiveTint.copy(alpha = 0.28f),
+                            ),
+                        ),
+                )
+            }
         }
 
         CompositionLocalProvider(
@@ -674,6 +696,7 @@ private fun MobileStreamsLayout(
                     .padding(top = 8.dp, end = 12.dp),
             )
         }
+    }
     }
 
     if (showSearchSettings) {
