@@ -1290,36 +1290,15 @@ fun MetaDetailsScreen(
                                     MetaScreenBackgroundMode.Normal -> Unit
                                     // The AMOLED black theme has no blurred artwork behind the page.
                                     MetaScreenBackgroundMode.Cinematic -> if (backdropUrl != null && com.nuvio.app.core.ui.glass.LiquidGlassSettings.enabled) {
-                                        // The artwork blurred by 40 dp, more saturated, darkened by 45 %.
-                                        val cinematicModifier = Modifier
-                                            .fillMaxSize()
-                                            .blur(40.dp)
-                                            .nuvioBackdropSource(cinematicArtworkBackdrop)
-                                        val saturated = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
-                                            androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(1.4f) },
+                                        // As in the original Nuvio: the artwork shrunk to 128 px and blurred
+                                        // ahead of time, under a dark veil, so the hero melts into it evenly.
+                                        val cinematicBitmap = com.nuvio.app.core.ui.rememberArtworkBackdrop(
+                                            imageUrl = backdropUrl,
+                                            enabled = deferredMetaWorkAllowed,
                                         )
-                                        val heroPainter = heroBackdropPainter
-                                        if (heroPainter != null) {
-                                            Image(
-                                                painter = heroPainter,
-                                                contentDescription = null,
-                                                modifier = cinematicModifier,
-                                                contentScale = ContentScale.Crop,
-                                                colorFilter = saturated,
-                                            )
-                                        } else if (deferredMetaWorkAllowed) {
-                                            AsyncImage(
-                                                model = backdropUrl,
-                                                contentDescription = null,
-                                                modifier = cinematicModifier,
-                                                contentScale = ContentScale.Crop,
-                                                colorFilter = saturated,
-                                            )
-                                        }
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .background(Color.Black.copy(alpha = 0.45f)),
+                                        com.nuvio.app.core.ui.ArtworkBackdrop(
+                                            image = cinematicBitmap,
+                                            modifier = Modifier.nuvioBackdropSource(cinematicArtworkBackdrop),
                                         )
                                     }
                                     MetaScreenBackgroundMode.DominantColor -> {

@@ -90,15 +90,16 @@ fun Modifier.glass(shape: Shape, tint: Color? = null): Modifier {
     val backdrop = LocalLiquidGlassBackdrop.current
     val ready = backdrop != null && ((backdrop as? LiquidGlassBackdropHost)?.isReady ?: true) &&
         isLiquidGlassAvailable()
+    // Built on a fresh Modifier: chaining on `this` would repeat the padding and size given before.
     val surface = if (ready) {
-        drawBackdrop(
+        Modifier.drawBackdrop(
             backdrop = backdrop!!,
             shape = { shape },
             effects = { blur(24.dp.toPx()) },
             onDrawSurface = { drawGlassFill(tint) },
         )
     } else {
-        clip(shape).drawBehind { drawGlassFill(tint) }
+        Modifier.clip(shape).drawBehind { drawGlassFill(tint) }
     }
     return this
         .shadow(

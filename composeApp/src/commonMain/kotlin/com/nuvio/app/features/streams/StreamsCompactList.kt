@@ -248,6 +248,7 @@ internal fun CompactStreamList(
     onCopyLink: (StreamItem) -> Unit,
     onOpenProfiles: () -> Unit,
     modifier: Modifier = Modifier,
+    onToggleFavoritesOnly: () -> Unit = {},
     header: @Composable () -> Unit,
 ) {
     val pinnedSourceIds by rememberPinnedStreamSourceIds()
@@ -503,21 +504,17 @@ internal fun CompactStreamList(
                             } else {
                                 linksCountLabel(listLinks.size)
                             }
-                            val parts = buildList {
-                                if (activeProfile.hasPreferences) {
-                                    add(stringResource(preferences.dubMode.labelRes))
-                                    if (pinnedSourceIds.isNotEmpty()) {
-                                        add(
-                                            if (favoritesOnly) {
-                                                stringResource(Res.string.links_hide_sources)
-                                            } else {
-                                                stringResource(Res.string.links_favorites_first)
-                                            },
-                                        )
-                                    }
+                            // Tap to switch between « Favoris d'abord » and « Favoris seulement ».
+                            val favoritesLabel = if (activeProfile.hasPreferences && pinnedSourceIds.isNotEmpty()) {
+                                if (favoritesOnly) {
+                                    stringResource(Res.string.links_hide_sources)
+                                } else {
+                                    stringResource(Res.string.links_favorites_first)
                                 }
+                            } else {
+                                null
                             }
-                            SectionHeader(title = count, trailing = parts.joinToString(" · ").takeIf { it.isNotEmpty() }, onTrailingClick = onOpenProfiles)
+                            SectionHeader(title = count, trailing = favoritesLabel, onTrailingClick = onToggleFavoritesOnly)
                         }
                     }
                     val bySource = listLinks.groupBy { it.stream.addonId }.entries.toList()
@@ -590,16 +587,14 @@ private fun SectionHeader(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-            // A glass capsule that opens the sort settings.
-            val pill = RoundedCornerShape(percent = 50)
+            // Plain text button: switches favorites first / favorites only.
             Row(
                 modifier = Modifier
                     .weight(1f, fill = false)
-                    .heightIn(min = 40.dp)
-                    .glass(pill)
-                    .clip(pill)
+                    .heightIn(min = 44.dp)
+                    .clip(RoundedCornerShape(percent = 50))
                     .then(if (onTrailingClick != null) Modifier.clickable(onClick = onTrailingClick) else Modifier)
-                    .padding(horizontal = 14.dp),
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(

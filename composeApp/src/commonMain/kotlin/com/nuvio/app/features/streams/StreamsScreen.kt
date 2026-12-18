@@ -602,6 +602,10 @@ private fun MobileStreamsLayout(
                 onDownload = onDownload,
                 onCopyLink = onCopyLink,
                 onOpenProfiles = { showSearchSettings = true },
+                onToggleFavoritesOnly = {
+                    StreamSearchScopeRepository.setFavoritesOnly(!StreamSearchScopeRepository.favoritesOnly.value)
+                    onRefresh()
+                },
             ) {
                 // The same top as the title's page: its artwork, its logo, its genres.
                 // The episode's own still first: the title's backdrop often has its rating and genres
