@@ -12,6 +12,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import nuvio.composeapp.generated.resources.settings_link_profile_new_titles_section
+import nuvio.composeapp.generated.resources.settings_link_profile_edit_section
+import nuvio.composeapp.generated.resources.settings_link_profile_edit_title
+import nuvio.composeapp.generated.resources.settings_link_profile_edit_desc
+import nuvio.composeapp.generated.resources.settings_link_profile_languages_section
+import nuvio.composeapp.generated.resources.settings_link_profile_favorites_section
+import nuvio.composeapp.generated.resources.streams_favorites_only_search
+import nuvio.composeapp.generated.resources.streams_favorites_only_search_hint
+import nuvio.composeapp.generated.resources.streams_favorites_none_available
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -56,19 +68,21 @@ private fun settingsProfile(): com.nuvio.app.features.streams.StreamProfile {
 
 @Composable
 internal fun StreamLinkLanguageSettings(isTablet: Boolean) {
-    val preferences by remember {
-        // Settings edit the profile of new titles (else the first one); the others are edited
-        // from the links screen.
-        com.nuvio.app.features.streams.StreamProfileRepository.activateTemporarily(settingsProfile())
+    val profileRepository = com.nuvio.app.features.streams.StreamProfileRepository
+    val profiles by profileRepository.profiles.collectAsStateWithLifecycle()
+    val defaultProfile by profileRepository.defaultProfile.collectAsStateWithLifecycle()
+    // The profile set up below: the default one at first, then the one picked in « Profil à régler ».
+    var editedId by rememberSaveable { mutableStateOf(settingsProfile().id) }
+    val edited = profiles.firstOrNull { it.id == editedId } ?: settingsProfile()
+    val preferences by remember(edited.id) {
+        // Languages and favorites below follow the profile being set up.
+        profileRepository.activateTemporarily(edited)
         StreamLanguagePreferencesRepository.ensureLoaded()
         StreamLanguagePreferencesRepository.preferences
     }.collectAsStateWithLifecycle()
 
-    val profiles by com.nuvio.app.features.streams.StreamProfileRepository.profiles.collectAsStateWithLifecycle()
-    val defaultProfile by com.nuvio.app.features.streams.StreamProfileRepository.defaultProfile.collectAsStateWithLifecycle()
-
     SettingsSection(
-        title = stringResource(Res.string.settings_stream_language_section),
+        title = stringResource(Res.string.settings_link_profile_new_titles_section),
         isTablet = isTablet,
     ) {
         SettingsGroup(isTablet = isTablet) {
@@ -83,14 +97,45 @@ internal fun StreamLinkLanguageSettings(isTablet: Boolean) {
                         label = if (option.hasPreferences) option.name else stringResource(Res.string.stream_profile_all),
                         selected = option == defaultProfile,
                         onClick = {
-                            com.nuvio.app.features.streams.StreamProfileRepository.selectDefault(option)
-                            // The settings below then edit that profile.
-                            com.nuvio.app.features.streams.StreamProfileRepository.activateTemporarily(settingsProfile())
+                            profileRepository.selectDefault(option)
+                            // The sections below then set up that profile.
+                            if (option.hasPreferences) editedId = option.id
                         },
                     )
                 }
             }
-            SettingsGroupDivider(isTablet = isTablet)
+        }
+    }
+
+    if (profiles.size > 1) {
+        SettingsSection(
+            title = stringResource(Res.string.settings_link_profile_edit_section),
+            isTablet = isTablet,
+        ) {
+            SettingsGroup(isTablet = isTablet) {
+                SettingsChipRow(
+                    title = stringResource(Res.string.settings_link_profile_edit_title),
+                    description = stringResource(Res.string.settings_link_profile_edit_desc),
+                    isTablet = isTablet,
+                ) {
+                    profiles.forEach { option ->
+                        Chip(
+                            label = option.name,
+                            selected = option == edited,
+                            onClick = { editedId = option.id },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    val editedName = if (edited.hasPreferences) edited.name else stringResource(Res.string.stream_profile_all)
+    SettingsSection(
+        title = stringResource(Res.string.settings_link_profile_languages_section, editedName),
+        isTablet = isTablet,
+    ) {
+        SettingsGroup(isTablet = isTablet) {
             LanguageChipRow(
                 title = stringResource(Res.string.settings_stream_language_title),
                 description = stringResource(Res.string.settings_stream_language_description),
@@ -142,6 +187,84 @@ internal fun StreamLinkLanguageSettings(isTablet: Boolean) {
                     isTablet = isTablet,
                     onCheckedChange = { enabled ->
                         StreamLanguagePreferencesRepository.update { it.copy(hideUnknown = enabled) }
+                    },
+                )
+            }
+        }
+    }
+
+    if (edited.hasPreferences) {
+        ProfileFavoriteSourcesSection(
+            isTablet = isTablet,
+            profile = edited,
+            extensionLanguages = preferences.extensionLanguages,
+        )
+    }
+}
+
+
+/**
+ * Favorite sources of the profile being set up: searched and picked first for every movie and
+ * series that uses this profile, and the only ones searched with « Seulement les favoris ».
+ */
+@Composable
+private fun ProfileFavoriteSourcesSection(
+    isTablet: Boolean,
+    profile: com.nuvio.app.features.streams.StreamProfile,
+    extensionLanguages: Set<String>,
+) {
+    val pinned by com.nuvio.app.features.streams.PinnedStreamSourcesRepository.pinnedSourceIds.collectAsStateWithLifecycle()
+    val favoritesOnly by com.nuvio.app.features.streams.StreamSearchScopeRepository.favoritesOnly.collectAsStateWithLifecycle()
+    val installed = remember(profile.id, extensionLanguages) {
+        com.nuvio.app.features.streams.installedFavoriteSourceOptions()
+    }
+    fun isFavorite(key: String, favorites: List<String> = pinned): Boolean =
+        if ('|' in key) key in favorites else favorites.any { it == key || it.startsWith("$key|") }
+    // Favorites first, then the other sources by name. Built once per profile so the rows stay put
+    // while ticking (an unticked favorite that is no longer installed stays, to tick it again).
+    val ordered = remember(installed, profile.id) {
+        val favorites = pinned
+        com.nuvio.app.features.streams.favoriteSheetSources(installed, emptyList(), favorites)
+            .sortedWith(compareBy({ if (isFavorite(it.key, favorites)) 0 else 1 }, { it.label.lowercase() }))
+    }
+    SettingsSection(
+        title = stringResource(Res.string.settings_link_profile_favorites_section, profile.name),
+        isTablet = isTablet,
+    ) {
+        SettingsGroup(isTablet = isTablet) {
+            SettingsSwitchRow(
+                title = stringResource(Res.string.streams_favorites_only_search),
+                description = stringResource(Res.string.streams_favorites_only_search_hint),
+                checked = favoritesOnly,
+                enabled = pinned.isNotEmpty(),
+                isTablet = isTablet,
+                onCheckedChange = com.nuvio.app.features.streams.StreamSearchScopeRepository::setFavoritesOnly,
+            )
+            if (ordered.isEmpty()) {
+                SettingsGroupDivider(isTablet = isTablet)
+                Text(
+                    text = stringResource(Res.string.streams_favorites_none_available),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.nuvio.colors.textMuted,
+                    modifier = Modifier.padding(horizontal = if (isTablet) 20.dp else 16.dp, vertical = 14.dp),
+                )
+            }
+            ordered.forEach { entry ->
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsSwitchRow(
+                    title = entry.label,
+                    checked = isFavorite(entry.key),
+                    isTablet = isTablet,
+                    onCheckedChange = { favorite ->
+                        val repository = com.nuvio.app.features.streams.PinnedStreamSourcesRepository
+                        if ('|' in entry.key) {
+                            repository.setPinned(entry.key, favorite)
+                        } else {
+                            repository.setGroupFavorite(entry.key, favorite)
+                        }
+                        if (!favorite && repository.pinnedSourceIds.value.isEmpty()) {
+                            com.nuvio.app.features.streams.StreamSearchScopeRepository.setFavoritesOnly(false)
+                        }
                     },
                 )
             }

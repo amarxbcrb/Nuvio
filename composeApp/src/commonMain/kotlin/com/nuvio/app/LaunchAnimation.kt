@@ -43,6 +43,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun LaunchIntroOverlay(
     visible: Boolean,
     icon: AppIconOption,
+    onReady: () -> Unit,
     onFinished: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -60,14 +61,15 @@ internal fun LaunchIntroOverlay(
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
             contentAlignment = Alignment.Center,
         ) {
-            LaunchAnimation(icon = icon, onFinished = onFinished)
+            LaunchAnimation(icon = icon, onReady = onReady, onFinished = onFinished)
         }
     }
 }
 
 @Composable
-internal fun LaunchAnimation(icon: AppIconOption, onFinished: () -> Unit) {
+internal fun LaunchAnimation(icon: AppIconOption, onReady: () -> Unit, onFinished: () -> Unit) {
     val currentOnFinished by rememberUpdatedState(onFinished)
+    val currentOnReady by rememberUpdatedState(onReady)
     val animationPath = if (icon == AppIconOption.ORIGINAL) {
         "files/splash.json"
     } else {
@@ -80,6 +82,8 @@ internal fun LaunchAnimation(icon: AppIconOption, onFinished: () -> Unit) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(result.isComplete, lifecycle) {
         if (!result.isComplete) return@LaunchedEffect
+        // The animation is read: the system splash can go, the logo takes over from its first frame.
+        currentOnReady()
         result.value?.let { animation ->
             lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
             withFrameNanos { }

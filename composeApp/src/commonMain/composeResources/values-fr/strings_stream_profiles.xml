@@ -41,4 +41,10 @@
     <string name="settings_link_profile_direct_section">LANCEMENT DIRECT</string>
     <string name="settings_link_profile_direct_more">Autres réglages de lecture automatique</string>
     <string name="settings_link_profile_direct_more_description">Délai d’attente, sources autorisées, épisode suivant</string>
+    <string name="settings_link_profile_new_titles_section">NOUVEAUX TITRES</string>
+    <string name="settings_link_profile_edit_section">PROFIL À RÉGLER</string>
+    <string name="settings_link_profile_edit_title">Profil</string>
+    <string name="settings_link_profile_edit_desc">Les langues et les sources favorites ci-dessous sont celles de ce profil, pour tous les films et séries qui l’utilisent.</string>
+    <string name="settings_link_profile_languages_section">LANGUE DES LIENS · %1$s</string>
+    <string name="settings_link_profile_favorites_section">SOURCES FAVORITES · %1$s</string>
 </resources>

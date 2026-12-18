@@ -56,6 +56,13 @@ import com.nuvio.app.core.ui.NuvioSectionLabel
 import com.nuvio.app.core.ui.NuvioStatusModal
 import com.nuvio.app.core.ui.NuvioEmptyState
 import com.nuvio.app.core.ui.NuvioSurfaceCard
+import com.nuvio.app.core.ui.SourceActionTile
+import com.nuvio.app.core.ui.SourceDangerColor
+import com.nuvio.app.core.ui.SourceItemRow
+import com.nuvio.app.core.ui.SourceRepositoryCard
+import com.nuvio.app.core.ui.SourceRepositoryStatus
+import com.nuvio.app.core.ui.SourceRowAction
+import com.nuvio.app.core.ui.SourceRowDivider
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -145,44 +152,95 @@ internal fun AddonsSettingsPageContent(
         if (uiState.addons.isEmpty()) {
             EmptyStateCard(usePersonalMediaCopy = usePersonalMediaCopy)
         } else {
+            // Like the CloudStream repositories: a card for the addons that give links, one for
+            // the others (catalogs, subtitles…), a row per addon with its actions and switch.
             val lastIndex = uiState.addons.lastIndex
-            uiState.addons.forEachIndexed { index, addon ->
-                val manifest = addon.manifest
-                val behaviorHints = manifest?.behaviorHints
-                val showConfigureAction = behaviorHints?.configurable == true || behaviorHints?.configurationRequired == true
-                val configureUrl = addon.manifestUrl.toConfigureUrl()
-                InstalledAddonCard(
-                    addon = addon,
-                    onMoveUpClick = if (index > 0) {
-                        { AddonRepository.moveAddon(index, index - 1) }
-                    } else {
-                        null
+            val indexed = uiState.addons.withIndex().toList()
+            val (streamAddons, otherAddons) = indexed.partition { (_, addon) ->
+                addon.manifest?.resources?.any { it.name == "stream" } == true
+            }
+            listOf(
+                Triple("streams", Res.string.addons_group_streams, streamAddons),
+                Triple("other", Res.string.addons_group_other, otherAddons),
+            ).forEach { (groupKey, titleRes, group) ->
+                if (group.isEmpty()) return@forEach
+                var expanded by rememberSaveable(groupKey) { mutableStateOf(true) }
+                SourceRepositoryCard(
+                    title = stringResource(titleRes),
+                    summary = stringResource(
+                        Res.string.addons_group_counts,
+                        group.size,
+                        group.count { it.value.enabled },
+                    ),
+                    expanded = expanded,
+                    onToggleExpanded = { expanded = !expanded },
+                    status = when {
+                        group.any { it.value.errorMessage != null && it.value.manifest == null } -> SourceRepositoryStatus.Error
+                        group.any { it.value.isRefreshing } -> SourceRepositoryStatus.Refreshing
+                        else -> SourceRepositoryStatus.Ok
                     },
-                    onMoveDownClick = if (index < lastIndex) {
-                        { AddonRepository.moveAddon(index, index + 1) }
-                    } else {
-                        null
-                    },
-                    onRefreshClick = {
-                        AddonRepository.refreshAddon(
-                            manifestUrl = addon.manifestUrl,
-                            forceRefresh = true,
-                        )
-                    },
-                    onEnabledChange = { enabled ->
-                        AddonRepository.setAddonEnabled(addon.manifestUrl, enabled)
-                    },
-                    onConfigureClick = if (showConfigureAction && !configureUrl.isNullOrBlank()) {
-                        {
-                            runCatching {
-                                uriHandler.openUri(configureUrl)
+                    tiles = {
+                        SourceActionTile(
+                            icon = Icons.Rounded.Refresh,
+                            label = stringResource(Res.string.addons_tile_refresh_all),
+                        ) {
+                            group.forEach { (_, addon) ->
+                                AddonRepository.refreshAddon(manifestUrl = addon.manifestUrl, forceRefresh = true)
                             }
                         }
-                    } else {
-                        null
                     },
-                    onDeleteClick = { addonPendingDeletionUrl = addon.manifestUrl },
-                )
+                ) {
+                    group.forEach { (index, addon) ->
+                        val manifest = addon.manifest
+                        val behaviorHints = manifest?.behaviorHints
+                        val showConfigureAction = behaviorHints?.configurable == true || behaviorHints?.configurationRequired == true
+                        val configureUrl = addon.manifestUrl.toConfigureUrl()
+                        SourceRowDivider()
+                        SourceItemRow(
+                            title = addon.displayTitle,
+                            subtitle = when {
+                                addon.isRefreshing -> stringResource(Res.string.addons_loading_manifest_details)
+                                addon.errorMessage != null && manifest == null -> addon.errorMessage
+                                manifest != null -> listOfNotNull(
+                                    manifest.version.takeIf { it.isNotBlank() }?.let { "v$it" },
+                                    manifestSummary(manifest).takeIf { it.isNotBlank() },
+                                ).joinToString(" · ")
+                                else -> stringResource(Res.string.addons_badge_unavailable)
+                            },
+                            checked = addon.enabled,
+                            onCheckedChange = { enabled -> AddonRepository.setAddonEnabled(addon.manifestUrl, enabled) },
+                            actions = {
+                                if (index > 0) {
+                                    SourceRowAction(
+                                        icon = Icons.Rounded.ArrowUpward,
+                                        label = stringResource(Res.string.addons_action_up),
+                                    ) { AddonRepository.moveAddon(index, index - 1) }
+                                }
+                                if (index < lastIndex) {
+                                    SourceRowAction(
+                                        icon = Icons.Rounded.ArrowDownward,
+                                        label = stringResource(Res.string.addons_action_down),
+                                    ) { AddonRepository.moveAddon(index, index + 1) }
+                                }
+                                SourceRowAction(
+                                    icon = Icons.Rounded.Refresh,
+                                    label = stringResource(Res.string.addons_action_refresh),
+                                ) { AddonRepository.refreshAddon(manifestUrl = addon.manifestUrl, forceRefresh = true) }
+                                if (showConfigureAction && !configureUrl.isNullOrBlank()) {
+                                    SourceRowAction(
+                                        icon = Icons.Rounded.Settings,
+                                        label = stringResource(Res.string.addons_action_configure),
+                                    ) { runCatching { uriHandler.openUri(configureUrl) } }
+                                }
+                                SourceRowAction(
+                                    icon = Icons.Rounded.Delete,
+                                    label = stringResource(Res.string.addons_action_remove),
+                                    tint = SourceDangerColor,
+                                ) { addonPendingDeletionUrl = addon.manifestUrl }
+                            },
+                        )
+                    }
+                }
             }
         }
     }

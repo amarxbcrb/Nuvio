@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugins_repo_counts">%1$d fournisseurs · %2$d actifs</string>
+    <string name="plugins_tile_refresh">Actualiser</string>
+    <string name="plugins_tile_copy">Copier</string>
+    <string name="plugins_tile_remove">Retirer</string>
+    <string name="plugins_action_settings">Réglages</string>
+    <string name="plugins_action_test">Tester</string>
+    <string name="plugins_repo_link_copied">Lien du dépôt copié.</string>
+    <string name="plugins_remove_repo_title">Retirer %1$s ?</string>
+    <string name="plugins_remove_repo_message">Ses %1$d fournisseurs seront retirés aussi.</string>
+    <string name="plugins_cancel">Annuler</string>
+    <string name="addons_group_streams">Sources de liens</string>
+    <string name="addons_group_other">Catalogues et autres</string>
+    <string name="addons_group_counts">%1$d addons · %2$d actifs</string>
+    <string name="addons_tile_refresh_all">Tout actualiser</string>
+    <string name="addons_action_up">Monter</string>
+    <string name="addons_action_down">Descendre</string>
+    <string name="addons_action_refresh">Actualiser</string>
+    <string name="addons_action_configure">Configurer</string>
+    <string name="addons_action_remove">Retirer</string>
+</resources>

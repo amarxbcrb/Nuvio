@@ -20,6 +20,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -843,14 +844,6 @@ internal fun CloudStreamRepositoryGroupCard(group: CloudStreamPluginGroup, isFir
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
-            if (repository != null) {
-                CloudStreamRowIcon(
-                    icon = Icons.Rounded.DeleteOutline,
-                    contentDescription = copy.removeRepositoryContentDescription,
-                    tint = CloudStreamDangerColor,
-                ) { confirmRemove = true }
-                Spacer(Modifier.width(4.dp))
-            }
             val rotation by animateFloatAsState(
                 targetValue = if (expanded) 180f else 0f,
                 animationSpec = spring(dampingRatio = 0.75f, stiffness = 380f),
@@ -871,10 +864,10 @@ internal fun CloudStreamRepositoryGroupCard(group: CloudStreamPluginGroup, isFir
           Column {
           if (repository != null) {
             val repositoryUrl = repository.manifest.sourceUrl
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(18.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 CloudStreamActionTile(
                     icon = Icons.Rounded.Download,
@@ -963,9 +956,9 @@ private fun CloudStreamActionTile(
             .nuvioPressScale(pressedScale = 0.94f, enabled = enabled)
             .nuvioGlassControl(RoundedCornerShape(18.dp))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 12.dp, horizontal = 2.dp),
+            .padding(vertical = 14.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(icon, contentDescription = null, tint = tint.copy(alpha = if (enabled) 1f else 0.4f), modifier = Modifier.size(22.dp))
         Text(
@@ -1311,21 +1304,53 @@ private fun CloudStreamPluginCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            Spacer(Modifier.width(12.dp))
+            Switch(
+                checked = plugin.enabled,
+                enabled = plugin.isInstalled && plugin.verified && plugin.compatibility.isRunnable,
+                onCheckedChange = { CloudStreamRepository.setPluginEnabled(plugin.metadata.id.value, it) },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = com.nuvio.app.core.ui.checkedSwitchThumbColor(tokens.colors.accent),
+                    checkedTrackColor = tokens.colors.accent,
+                    checkedBorderColor = Color.Transparent,
+                ),
+            )
+        }
+        // The actions on their own line, each with its name, well apart from each other.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (!plugin.isInstalled || plugin.hasUpdate) {
+                CloudStreamRowAction(
+                    icon = if (plugin.hasUpdate) Icons.Rounded.Refresh else Icons.Rounded.Download,
+                    label = when {
+                        plugin.isInstalling -> copy.downloading
+                        plugin.hasUpdate -> copy.update
+                        else -> copy.install
+                    },
+                    tint = if (canInstall) tokens.colors.accent else tokens.colors.textMuted.copy(alpha = 0.4f),
+                ) { installOrUpdate() }
+            }
             if (plugin.isRunnable) {
-                CloudStreamRowIcon(
+                CloudStreamRowAction(
                     icon = Icons.Rounded.Link,
-                    contentDescription = copy.siteAddressTitle,
-                    tint = if (showSites || plugin.siteUrlOverrides.isNotEmpty()) tokens.colors.accent else tokens.colors.textMuted,
+                    label = copy.actionSite,
+                    tint = if (showSites || plugin.siteUrlOverrides.isNotEmpty()) tokens.colors.accent else tokens.colors.textPrimary,
                 ) { showSites = !showSites }
             }
             // The extension's own settings window (CloudStream's settings button), e.g. M3U playlists.
             val settingsOpener = CloudStreamExtensionSettings.opener
             val withoutSettings by CloudStreamExtensionSettings.withoutSettings.collectAsState()
             if (settingsOpener != null && plugin.isRunnable && plugin.metadata.id.value !in withoutSettings) {
-                CloudStreamRowIcon(
+                CloudStreamRowAction(
                     icon = Icons.Rounded.Tune,
-                    contentDescription = copy.extensionSettings,
-                    tint = tokens.colors.textMuted,
+                    label = copy.actionSettings,
+                    tint = tokens.colors.textPrimary,
                 ) {
                     scope.launch {
                         when (settingsOpener(plugin)) {
@@ -1342,38 +1367,15 @@ private fun CloudStreamPluginCard(
                     }
                 }
             }
-            // No pin button: favourite sources are managed with the ♥ on the links screen.
-            if (!plugin.isInstalled || plugin.hasUpdate) {
-                CloudStreamRowIcon(
-                    icon = if (plugin.hasUpdate) Icons.Rounded.Refresh else Icons.Rounded.Download,
-                    contentDescription = when {
-                        plugin.isInstalling -> copy.downloading
-                        plugin.hasUpdate -> copy.update
-                        else -> copy.install
-                    },
-                    tint = if (canInstall) tokens.colors.accent else tokens.colors.textMuted.copy(alpha = 0.4f),
-                ) { installOrUpdate() }
-            }
             // Removes this source only (the repository and its other sources stay).
-            CloudStreamRowIcon(
+            CloudStreamRowAction(
                 icon = Icons.Rounded.DeleteOutline,
-                contentDescription = copy.remove,
+                label = copy.tileRemove,
                 tint = CloudStreamDangerColor,
             ) {
                 CloudStreamSettingsListState.removeSource(plugin.metadata.id.value)
                 onMessage(copy.pluginRemoved(plugin.metadata.name))
             }
-            Spacer(Modifier.width(6.dp))
-            Switch(
-                checked = plugin.enabled,
-                enabled = plugin.isInstalled && plugin.verified && plugin.compatibility.isRunnable,
-                onCheckedChange = { CloudStreamRepository.setPluginEnabled(plugin.metadata.id.value, it) },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = com.nuvio.app.core.ui.checkedSwitchThumbColor(tokens.colors.accent),
-                    checkedTrackColor = tokens.colors.accent,
-                    checkedBorderColor = Color.Transparent,
-                ),
-            )
         }
         if (CloudStreamSettingsListState.health[plugin.metadata.id.value] is CloudStreamHealth.Failing) {
             Text(copy.healthBadgeFailing, style = MaterialTheme.typography.bodySmall, color = CloudStreamDangerColor)
@@ -1387,26 +1389,33 @@ private fun CloudStreamPluginCard(
     }
 }
 
+/** A small labelled action of an extension row (« Adresse », « Réglages », « Retirer »). */
 @Composable
-private fun CloudStreamRowIcon(
+private fun CloudStreamRowAction(
     icon: ImageVector,
-    contentDescription: String,
+    label: String,
     tint: Color,
     onClick: () -> Unit,
 ) {
-    // iOS-style round chip: soft fill, thin light edge, press feedback.
-    Box(
+    Row(
         modifier = Modifier
-            .padding(horizontal = 3.dp)
-            .size(38.dp)
-            .nuvioPressScale(pressedScale = 0.88f)
-            .clip(CircleShape)
+            .height(36.dp)
+            .nuvioPressScale(pressedScale = 0.94f)
+            .clip(RoundedCornerShape(18.dp))
             .background(Color.White.copy(alpha = 0.07f))
-            .border(0.5.dp, Color.White.copy(alpha = 0.10f), CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+            .border(0.5.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(19.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = tint,
+            maxLines = 1,
+        )
     }
 }
 
@@ -1749,6 +1758,9 @@ private class CloudStreamSettingsCopy private constructor(
         french = "Les réglages de $name n'ont pas pu s'ouvrir dans Nuvio.",
         turkish = "$name ayarları Nuvio'da açılamadı.",
     )
+
+    val actionSite: String = text(english = "Address", french = "Adresse", turkish = "Adres")
+    val actionSettings: String = text(english = "Settings", french = "Réglages", turkish = "Ayarlar")
 
     val siteAddressTitle: String = text(
         english = "Site address",

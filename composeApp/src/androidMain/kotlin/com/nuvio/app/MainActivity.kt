@@ -108,9 +108,13 @@ open class MainActivity : AppCompatActivity() {
     /** The animated logo plays on a fresh start only, not when the screen turns or the app comes back. */
     private var playLaunchIntro = false
 
+    /** True while the animated logo is still being read: the system splash stays up meanwhile. */
+    @Volatile
+    private var launchIntroLoading = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         playLaunchIntro = savedInstanceState == null
-        installSplashScreen().setKeepOnScreenCondition { !contentReady }
+        installSplashScreen().setKeepOnScreenCondition { !contentReady || launchIntroLoading }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(
                 scrim = android.graphics.Color.TRANSPARENT,
@@ -236,20 +240,41 @@ open class MainActivity : AppCompatActivity() {
         val launchIcon = com.nuvio.app.features.settings.AppIconOption.fromPlatformName(
             intent?.component?.className?.substringAfterLast('.'),
         )
+        if (playLaunchIntro) {
+            launchIntroLoading = true
+            // Never keep the splash longer than this, even if the animation cannot be read.
+            startupScope.launch {
+                kotlinx.coroutines.delay(1500)
+                launchIntroLoading = false
+            }
+        }
         setContent {
             LicenceGate {
                 val sheetBackdropSource = rememberNuvioBackdrop()
                 val sheetBackdrop = remember(sheetBackdropSource) { NuvioSheetBackdrop(sheetBackdropSource) }
                 NuvioSheetBackdropHost(sheetBackdrop = sheetBackdrop) {
                     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-                        App()
                         var introVisible by androidx.compose.runtime.saveable.rememberSaveable {
                             androidx.compose.runtime.mutableStateOf(playLaunchIntro)
+                        }
+                        // The app is built once the logo has played: building it at the same time
+                        // made the animation drop frames (slow and jerky).
+                        var appStarted by androidx.compose.runtime.saveable.rememberSaveable {
+                            androidx.compose.runtime.mutableStateOf(!playLaunchIntro)
+                        }
+                        if (appStarted) App()
+                        androidx.compose.runtime.LaunchedEffect(appStarted) {
+                            if (!appStarted || !introVisible) return@LaunchedEffect
+                            // Let the app draw its first frames under the logo, then fade the logo out.
+                            androidx.compose.runtime.withFrameNanos { }
+                            androidx.compose.runtime.withFrameNanos { }
+                            introVisible = false
                         }
                         LaunchIntroOverlay(
                             visible = introVisible,
                             icon = launchIcon,
-                            onFinished = { introVisible = false },
+                            onReady = { launchIntroLoading = false },
+                            onFinished = { appStarted = true },
                             modifier = Modifier.fillMaxSize(),
                         )
                     }

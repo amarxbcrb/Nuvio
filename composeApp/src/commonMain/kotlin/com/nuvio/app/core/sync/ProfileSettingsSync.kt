@@ -197,6 +197,10 @@ object ProfileSettingsSync {
             CardDepthStyleRepository.uiState.map { "card_depth_style" },
             PlayerSettingsRepository.uiState.map { "player" },
             StreamBadgeSettingsRepository.uiState.map { "stream_badges" },
+            // The favorite sources of the first watching profile are in the settings sent to the
+            // account: without this, adding one was never sent, and the next start brought back the
+            // account's older list over it (favorites "not saved").
+            PinnedStreamSourcesRepository.pinnedSourceIds.map { "pinned_stream_sources" },
             DebridSettingsRepository.uiState.map { "debrid" },
             TmdbSettingsRepository.uiState.map { "tmdb" },
             MdbListSettingsRepository.uiState.map { "mdblist" },

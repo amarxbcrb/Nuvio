@@ -41,4 +41,10 @@
     <string name="settings_link_profile_direct_section">DIRECT LAUNCH</string>
     <string name="settings_link_profile_direct_more">More auto-play settings</string>
     <string name="settings_link_profile_direct_more_description">Waiting time, allowed sources, next episode</string>
+    <string name="settings_link_profile_new_titles_section">NEW TITLES</string>
+    <string name="settings_link_profile_edit_section">PROFILE TO SET UP</string>
+    <string name="settings_link_profile_edit_title">Profile</string>
+    <string name="settings_link_profile_edit_desc">The languages and favorite sources below belong to this profile, for every movie and series that uses it.</string>
+    <string name="settings_link_profile_languages_section">LINK LANGUAGE · %1$s</string>
+    <string name="settings_link_profile_favorites_section">FAVORITE SOURCES · %1$s</string>
 </resources>
