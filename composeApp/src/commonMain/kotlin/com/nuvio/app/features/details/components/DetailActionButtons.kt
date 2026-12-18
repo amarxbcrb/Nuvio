@@ -59,6 +59,13 @@ import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.themePalette
 import com.nuvio.app.core.ui.appIconPainter
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.detail_short_trailer
+import nuvio.composeapp.generated.resources.detail_short_download
+import nuvio.composeapp.generated.resources.detail_short_restart
+import nuvio.composeapp.generated.resources.detail_short_shuffle
+import nuvio.composeapp.generated.resources.detail_short_open
+import nuvio.composeapp.generated.resources.detail_short_watched
+import nuvio.composeapp.generated.resources.detail_short_my_list
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Brush
 import com.nuvio.app.features.streams.linksSurface
@@ -72,6 +79,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.border
 import androidx.compose.ui.text.font.FontWeight
+import com.nuvio.app.core.ui.theme.glass
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.sp
 import nuvio.composeapp.generated.resources.details_play_source
 import nuvio.composeapp.generated.resources.details_trailer_action
 import nuvio.composeapp.generated.resources.action_play
@@ -112,6 +122,8 @@ data class DetailSecondaryAction(
     val isActive: Boolean = false,
     val onClick: () -> Unit = {},
     val onLongClick: (() -> Unit)? = null,
+    /** One-word name under the icon (« Annonce », « Ma liste »…); [label] stays for TalkBack. */
+    val shortLabel: String? = null,
 )
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -137,7 +149,7 @@ fun DetailActionButtons(
     val playPainter = appIconPainter(AppIconResource.PlayerPlay)
     val buttonHeight = if (isTablet) 56.dp else 52.dp
     val iconButtonSize = buttonHeight
-    val playShape = RoundedCornerShape(40.dp)
+    val playShape = RoundedCornerShape(percent = 50)
     val hapticFeedback = LocalHapticFeedback.current
     var actionsExpanded by remember { mutableStateOf(false) }
     val menuProgress by animateFloatAsState(
@@ -474,6 +486,7 @@ private fun detailActionSet(
             icon = Icons.Default.Shuffle,
             isActive = shuffleEnabled,
             onClick = onClick,
+            shortLabel = stringResource(Res.string.detail_short_shuffle),
         )
     }
     val watchedAction = DetailSecondaryAction(
@@ -481,6 +494,7 @@ private fun detailActionSet(
         icon = if (isWatched) Icons.Default.Visibility else Icons.Default.VisibilityOff,
         isActive = isWatched,
         onClick = onWatchedClick,
+        shortLabel = stringResource(Res.string.detail_short_watched),
     )
     val saveAction = DetailSecondaryAction(
         label = stringResource(if (isSaved) Res.string.hero_remove_from_library else Res.string.hero_add_to_library),
@@ -489,6 +503,7 @@ private fun detailActionSet(
         isActive = isSaved,
         onClick = onSaveClick,
         onLongClick = onSaveLongClick,
+        shortLabel = stringResource(Res.string.detail_short_my_list),
     )
     // One button for the Library and its categories: the categories sheet also saves or removes
     // the title, so « + » opens it when it exists instead of a separate « Catégories » button.
@@ -502,17 +517,21 @@ private fun detailActionSet(
     val playFromStartLabel = stringResource(Res.string.details_action_start_from_beginning)
     val externalLabel = stringResource(Res.string.streams_open_external_player)
     val trailerLabel = stringResource(Res.string.details_trailer_action)
+    val trailerShort = stringResource(Res.string.detail_short_trailer)
+    val downloadShort = stringResource(Res.string.detail_short_download)
+    val restartShort = stringResource(Res.string.detail_short_restart)
+    val openShort = stringResource(Res.string.detail_short_open)
     val iconActions = buildList {
         // First round button: the trailer (hidden when there is none). Choosing the source moved
         // to the right segment of the split « Lire » button.
         onTrailerClick?.let { trailer ->
-            add(DetailSecondaryAction(label = trailerLabel, icon = Icons.Rounded.Videocam, onClick = trailer))
+            add(DetailSecondaryAction(label = trailerLabel, icon = Icons.Rounded.Videocam, onClick = trailer, shortLabel = trailerShort))
         }
         onDownloadClick?.let { download ->
-            add(DetailSecondaryAction(label = downloadLabel, icon = Icons.Rounded.Download, onClick = download))
+            add(DetailSecondaryAction(label = downloadLabel, icon = Icons.Rounded.Download, onClick = download, shortLabel = downloadShort))
         }
         onPlayFromStartClick?.let { playFromStart ->
-            add(DetailSecondaryAction(label = playFromStartLabel, icon = Icons.Rounded.Replay, onClick = playFromStart))
+            add(DetailSecondaryAction(label = playFromStartLabel, icon = Icons.Rounded.Replay, onClick = playFromStart, shortLabel = restartShort))
         }
         shuffleAction?.let(::add)
         onPlayExternallyClick?.let { playExternally ->
@@ -521,6 +540,7 @@ private fun detailActionSet(
                     label = externalLabel,
                     icon = Icons.AutoMirrored.Rounded.OpenInNew,
                     onClick = playExternally,
+                    shortLabel = openShort,
                 ),
             )
         }
@@ -721,12 +741,7 @@ private fun DetailLabeledActionRow(
 ) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         actions.forEach { action ->
-            val tint = if (action.isActive) {
-                com.nuvio.app.features.details.LocalDetailArtworkTint.current
-                    ?.let { Color.White } ?: MaterialTheme.nuvio.colors.accent
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            }
+            val tint = Color.White
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -736,20 +751,21 @@ private fun DetailLabeledActionRow(
                         onLongClick = action.onLongClick,
                         role = Role.Button,
                     )
+                    .heightIn(min = 44.dp)
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (action.drawable != null) {
-                    Icon(painterResource(action.drawable), contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+                    Icon(painterResource(action.drawable), contentDescription = action.label, tint = tint, modifier = Modifier.size(22.dp))
                 } else {
-                    Icon(action.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+                    Icon(action.icon, contentDescription = action.label, tint = tint, modifier = Modifier.size(22.dp))
                 }
                 Text(
-                    text = action.label,
-                    style = MaterialTheme.typography.labelMedium,
+                    text = action.shortLabel ?: action.label,
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
                     fontWeight = if (action.isActive) FontWeight.SemiBold else FontWeight.Normal,
-                    color = tint.copy(alpha = if (action.isActive) 1f else 0.82f),
+                    color = tint.copy(alpha = if (action.isActive) 1f else 0.75f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -839,18 +855,21 @@ private fun PlayButton(
                 .height(buttonHeight)
                 .then(
                     if (playEnabled) {
-                        // Same as « Reprendre » on the links screen: light at the top, thin light edge.
-                        // « Liquid glass » accent: the artwork's colour instead of a fixed one.
+                        // Glass pill tinted with the artwork's colour (Liquid glass look).
                         val accent = com.nuvio.app.features.details.LocalDetailArtworkTint.current
-                            ?.copy(alpha = 0.78f) ?: MaterialTheme.nuvio.colors.accent
-                        Modifier
-                            .clip(playShape)
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(Color.White.copy(alpha = 0.18f).compositeOver(accent), accent),
-                                ),
-                            )
-                            .border(1.dp, Color.White.copy(alpha = 0.22f), playShape)
+                        if (accent != null) {
+                            Modifier.glass(shape = playShape, tint = accent)
+                        } else {
+                            val solid = MaterialTheme.nuvio.colors.accent
+                            Modifier
+                                .clip(playShape)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color.White.copy(alpha = 0.18f).compositeOver(solid), solid),
+                                    ),
+                                )
+                                .border(1.dp, Color.White.copy(alpha = 0.22f), playShape)
+                        }
                     } else {
                         Modifier
                     },
@@ -894,8 +913,8 @@ private fun PlayButton(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = playLabel,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Normal,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -904,9 +923,10 @@ private fun PlayButton(
             if (onSourceSegmentClick != null) {
                 Box(
                     modifier = Modifier
-                        .width(1.dp)
+                        .width(0.5.dp)
                         .fillMaxHeight()
-                        .background(Color.Black.copy(alpha = 0.35f)),
+                        .padding(vertical = 10.dp)
+                        .background(Color.White.copy(alpha = 0.25f)),
                 )
                 Row(
                     modifier = Modifier

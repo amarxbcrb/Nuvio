@@ -45,6 +45,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -81,6 +83,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nuvio.app.core.ui.theme.glass
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.core.i18n.localizedByteUnit
@@ -357,10 +360,10 @@ internal fun CompactStreamList(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
-                    .height(50.dp)
-                    .linksSurface(pill)
-                    .padding(5.dp),
+                    .padding(horizontal = 20.dp, vertical = 10.dp)
+                    .height(44.dp)
+                    .glass(pill)
+                    .padding(4.dp),
             ) {
                 if (target != null && pillWidth > 0f) {
                     Box(
@@ -368,13 +371,15 @@ internal fun CompactStreamList(
                             .offset { IntOffset(pillX.roundToInt(), 0) }
                             .width(with(density) { pillWidth.toDp() })
                             .fillMaxHeight()
+                            // The chosen filter: inner pill tinted with the artwork's colour.
                             .clip(pill)
                             .background(
-                                Brush.verticalGradient(
-                                    listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.10f)),
-                                ),
+                                (com.nuvio.app.features.details.LocalDetailArtworkTint.current
+                                    ?: com.nuvio.app.core.ui.theme.Glass.DefaultAccent).let { accent ->
+                                    Brush.verticalGradient(listOf(accent.copy(alpha = 0.55f), accent.copy(alpha = 0.45f)))
+                                },
                             )
-                            .border(1.dp, Color.White.copy(alpha = 0.20f), pill),
+                            .border(0.5.dp, Color.White.copy(alpha = 0.28f), pill),
                     )
                 }
                 Row(
@@ -518,7 +523,8 @@ internal fun CompactStreamList(
                     val bySource = listLinks.groupBy { it.stream.addonId }.entries.toList()
                     // All the other sources in one glass card, split by hairlines.
                     item(key = "sources") {
-                        LinkGroup {
+                        // No card: plain rows split by hairlines (Liquid glass look).
+                        Column(modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth().animateContentSize()) {
                           bySource.forEachIndexed { index, (addonId, links) ->
                            androidx.compose.runtime.key(addonId) {
                             SourceCard(
@@ -561,14 +567,14 @@ private fun SectionHeader(
     trailing: String? = null,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // « SOURCE ACTUELLE », « 10 AUTRES SOURCES »: small capitals, as on iOS.
         // The count never gets cut: the trailing info (« Doublé d'abord · … ») gives way first.
         Text(
             text = title.uppercase(),
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 1.2.sp,
             color = Color.White.copy(alpha = 0.62f),
@@ -577,15 +583,28 @@ private fun SectionHeader(
             modifier = if (trailing == null) Modifier.weight(1f) else Modifier,
         )
         if (trailing != null) {
-            Text(
-                text = trailing,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.62f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End,
+            // The sort in use, with its icon, on the right.
+            Row(
                 modifier = Modifier.weight(1f).padding(start = 12.dp),
-            )
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.FilterList,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.75f),
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = trailing,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                    color = Color.White.copy(alpha = 0.75f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.End,
+                )
+            }
         }
         if (action != null && onAction != null) {
             Text(
@@ -657,7 +676,7 @@ private fun LinkGroup(isFirst: Boolean = true, isLast: Boolean = true, content: 
 
 @Composable
 private fun LinkDivider() {
-    Box(Modifier.padding(start = 20.dp).fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.10f)))
+    Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.12f)))
 }
 
 /** A source, folded: « NoTorrent · 28 liens · ♥ · ⌄ ». The arrow (or the header) shows its links. */
@@ -713,15 +732,16 @@ private fun SourceHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 64.dp)
             .then(if (onToggleOpen != null) Modifier.clickable(onClick = onToggleOpen) else Modifier)
-            .padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = name,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 17.sp),
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 maxLines = 1,
@@ -730,7 +750,7 @@ private fun SourceHeader(
             if (count != null) {
                 Text(
                     text = linksCountLabel(count),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 13.sp),
                     color = Color.White.copy(alpha = 0.62f),
                     maxLines = 1,
                 )
@@ -743,8 +763,6 @@ private fun SourceHeader(
                     .size(44.dp)
                     .nuvioPressScale(pressedScale = 0.88f)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.14f))
-                    .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
                     .clickable(onClick = onToggleOpen),
                 contentAlignment = Alignment.Center,
             ) {

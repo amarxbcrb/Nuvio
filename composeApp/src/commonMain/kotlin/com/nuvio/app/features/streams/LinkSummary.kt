@@ -159,9 +159,8 @@ internal fun FavoriteHeartButton(addonId: String, modifier: Modifier = Modifier,
         modifier = modifier
             .size(size)
             .nuvioPressScale(pressedScale = 0.85f)
+            // A plain icon (Liquid glass look), the touch area kept round.
             .clip(CircleShape)
-            .background(if (favorite) FavoriteRed.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.10f))
-            .border(1.dp, if (favorite) FavoriteRed.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.14f), CircleShape)
             .clickable { PinnedStreamSourcesRepository.setGroupFavorite(addonId, !favorite) },
         contentAlignment = Alignment.Center,
     ) {
@@ -169,7 +168,7 @@ internal fun FavoriteHeartButton(addonId: String, modifier: Modifier = Modifier,
             imageVector = if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
             contentDescription = stringResource(if (favorite) Res.string.streams_unpin_source else Res.string.streams_pin_source),
             tint = if (favorite) FavoriteRed else Color.White,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(22.dp),
         )
     }
 }

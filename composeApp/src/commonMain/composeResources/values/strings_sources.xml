@@ -28,4 +28,11 @@
     <string name="favorites_group_extensions">CloudStream extensions</string>
     <string name="favorites_group_other">Other favorites</string>
     <string name="favorites_search_empty">No source matches.</string>
+    <string name="detail_short_trailer">Trailer</string>
+    <string name="detail_short_download">Download</string>
+    <string name="detail_short_restart">Restart</string>
+    <string name="detail_short_shuffle">Shuffle</string>
+    <string name="detail_short_open">Open</string>
+    <string name="detail_short_watched">Watched</string>
+    <string name="detail_short_my_list">My list</string>
 </resources>

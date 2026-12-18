@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.nuvio.app.core.ui.theme.glassAccentLight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -93,45 +94,23 @@ fun DetailMetaInfo(
             ageBadge != null ||
             validImdbRating != null
         if (hasMetaRow) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                releaseLine?.let { line ->
+            // Year · runtime · age on one line, plain text (Liquid glass look).
+            val parts = listOfNotNull(releaseLine, runtimeText, ageBadge)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (parts.isNotEmpty()) {
                     Text(
-                        text = line,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontWeight = FontWeight.Bold,
+                        text = parts.joinToString("  ·  "),
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
-                }
-                runtimeText?.let { rt ->
-                    Text(
-                        text = rt,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                ageBadge?.let { badge ->
-                    DetailHeroMetaBadge(text = badge)
                 }
                 if (validImdbRating != null) {
-                    val imdbTextStyle = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.sp,
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ImdbRatingSourceLabel(storeTextStyle = imdbTextStyle)
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = validImdbRating,
-                            style = imdbTextStyle,
-                            color = ImdbYellow,
-                        )
-                    }
+                    if (parts.isNotEmpty()) Spacer(modifier = Modifier.width(14.dp))
+                    GlassRatingText(value = validImdbRating, name = "IMDb", color = com.nuvio.app.core.ui.theme.Glass.ImdbColor)
                 }
             }
         }
@@ -165,7 +144,10 @@ fun DetailMetaInfo(
             ExpandableDescription(
                 text = meta.description,
                 collapsedMaxLines = 3,
-                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 23.sp),
+                color = Color.White.copy(alpha = 0.92f),
+                moreColor = (com.nuvio.app.features.details.LocalDetailArtworkTint.current
+                    ?: com.nuvio.app.core.ui.theme.Glass.DefaultAccent).glassAccentLight(),
             )
         }
     }
@@ -177,14 +159,65 @@ internal fun DetailRatingsRow(
     modifier: Modifier = Modifier,
     horizontalScrollPadding: Dp = 0.dp,
 ) {
-    RatingsRow(
-        ratings = ratings,
+    val ordered = remember(ratings) {
+        val bySource = ratings.associateBy { it.source }
+        ratingVisuals.mapNotNull { visuals -> bySource[visuals.source]?.let { visuals to it } }
+    }
+    if (ordered.isEmpty()) return
+    // Values in colour followed by the source name in small, no logo nor frame.
+    Row(
         modifier = modifier
             .nuvioHorizontalScrollBleed(horizontalScrollPadding)
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = horizontalScrollPadding),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        ordered.forEach { (visuals, rating) ->
+            GlassRatingText(
+                value = visuals.format(rating.value),
+                name = visuals.shortName,
+                color = visuals.glassColor,
+            )
+        }
+    }
+}
+
+private val RatingVisuals.shortName: String
+    get() = when (source) {
+        PROVIDER_MAL -> "MAL"
+        PROVIDER_TOMATOES -> "RT"
+        else -> displayName
+    }
+
+private val RatingVisuals.glassColor: Color
+    get() = when (source) {
+        PROVIDER_IMDB -> com.nuvio.app.core.ui.theme.Glass.ImdbColor
+        PROVIDER_TMDB -> com.nuvio.app.core.ui.theme.Glass.TmdbColor
+        PROVIDER_MAL -> com.nuvio.app.core.ui.theme.Glass.MalColor
+        else -> valueColor
+    }
+
+@Composable
+private fun GlassRatingText(value: String, name: String, color: Color) {
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, letterSpacing = 0.sp),
+            fontWeight = FontWeight.Bold,
+            color = color,
+            maxLines = 1,
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+            color = com.nuvio.app.core.ui.theme.Glass.TextSecondary,
+            maxLines = 1,
+            modifier = Modifier.padding(bottom = 2.dp),
+        )
+    }
 }
 
 @Composable
@@ -264,15 +297,15 @@ internal fun MetaLabelValueRow(
 ) {
     Row {
         Text(
-            text = "$label:  ",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold,
+            text = "$label  ",
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+            color = com.nuvio.app.core.ui.theme.Glass.TextTertiary,
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+            color = Color.White,
+            fontWeight = FontWeight.Medium,
         )
     }
 }

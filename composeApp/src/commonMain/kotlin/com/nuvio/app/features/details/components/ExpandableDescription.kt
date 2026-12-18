@@ -30,6 +30,7 @@ internal fun ExpandableDescription(
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     color: Color = MaterialTheme.colorScheme.onSurface,
+    moreColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     var expanded by remember(text) { mutableStateOf(false) }
     var canExpand by remember(text) { mutableStateOf(false) }
@@ -60,8 +61,8 @@ internal fun ExpandableDescription(
                 } else {
                     stringResource(Res.string.details_show_more)
                 },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                color = moreColor,
             )
         }
     }

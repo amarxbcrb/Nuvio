@@ -102,8 +102,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberModalBottomSheetState
 import coil3.compose.AsyncImage
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.rounded.Search
+import nuvio.composeapp.generated.resources.action_back
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import com.nuvio.app.core.ui.theme.glass
 import com.nuvio.app.core.ui.themePalette
-import com.nuvio.app.features.details.asGlassTint
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.core.ui.shimmer
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
@@ -486,13 +490,14 @@ fun StreamsScreen(
                 ),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            NuvioBackButton(
-                onClick = onBack,
-                modifier = Modifier
-                    .size(40.dp),
-                containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.45f),
-                contentColor = MaterialTheme.colorScheme.onBackground,
-            )
+            if (!(useNativeNavigation && !nativeNavigationBarHidden)) {
+                // Glass circle over the artwork (Liquid glass look).
+                com.nuvio.app.core.ui.theme.GlassCircleButton(
+                    icon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(Res.string.action_back),
+                    onClick = onBack,
+                )
+            }
         }
 
 
@@ -549,56 +554,37 @@ private fun MobileStreamsLayout(
     // Follows the app Style, like the title page: Liquid glass gives the blurred artwork and glass
     // cards, Opaque gives plain dark cards.
     val glassStyle by com.nuvio.app.features.settings.ThemeSettingsRepository.liquidGlassEffectsEnabled.collectAsStateWithLifecycle()
-    val cinematicBackground = heroArtwork != null && glassStyle && com.nuvio.app.core.ui.glass.isLiquidGlassAvailable() &&
-        com.nuvio.app.core.ui.glass.GlassAppearance.isEnabledFor(com.nuvio.app.core.ui.glass.GlassSurface.SOURCES)
-    val streamsGlassEnabled = cinematicBackground
+    // Liquid glass look: the blurred artwork behind the links whenever there is one (not in the
+    // AMOLED black style).
+    val cinematicBackground = heroArtwork != null && com.nuvio.app.core.ui.glass.LiquidGlassSettings.enabled
+    val streamsGlassEnabled = cinematicBackground && glassStyle && com.nuvio.app.core.ui.glass.isLiquidGlassAvailable()
     var showSearchSettings by remember { mutableStateOf(false) }
-    // « Liquid glass » accent: the background and the resume button take the artwork's colour.
-    val adaptiveGlass = cinematicBackground && MaterialTheme.themePalette.glassAccent
-    val artworkColor = com.nuvio.app.core.ui.rememberArtworkDominantColor(url = heroArtwork, enabled = adaptiveGlass)
-    val adaptiveTint = artworkColor?.takeIf { adaptiveGlass }?.asGlassTint()
+    // Adaptive accent: the artwork's dominant colour (kmpalette), #D04A8A when none.
+    val artworkColor = com.nuvio.app.core.ui.rememberArtworkDominantColor(url = heroArtwork, enabled = heroArtwork != null)
+    val adaptiveTint: Color = artworkColor ?: com.nuvio.app.core.ui.theme.Glass.DefaultAccent
     androidx.compose.runtime.CompositionLocalProvider(
         com.nuvio.app.features.details.LocalDetailArtworkTint provides adaptiveTint,
     ) {
     Box(modifier = modifier.fillMaxSize()) {
         if (cinematicBackground) {
+            // The artwork blurred by 40 dp, more saturated, darkened by 45 %.
             AsyncImage(
                 model = heroArtwork,
                 contentDescription = null,
                 modifier = Modifier
                     .fillMaxSize()
-                    .blur(10.dp)
+                    .blur(40.dp)
                     .nuvioBackdropSource(streamsGlassBackdrop),
                 contentScale = ContentScale.Crop,
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+                    androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(1.4f) },
+                ),
             )
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    // Light at the top, where the sharp artwork melts into it, darker toward the
-                    // bottom so the links stay readable.
-                    .background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to MaterialTheme.colorScheme.background.copy(alpha = 0.45f),
-                                0.35f to MaterialTheme.colorScheme.background.copy(alpha = 0.62f),
-                                1.0f to MaterialTheme.colorScheme.background.copy(alpha = if (adaptiveTint != null) 0.70f else 0.90f),
-                            ),
-                        ),
-                    ),
+                    .background(Color.Black.copy(alpha = 0.45f)),
             )
-            if (adaptiveTint != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0f to adaptiveTint.copy(alpha = 0.18f),
-                                0.5f to adaptiveTint.copy(alpha = 0.34f),
-                                1f to adaptiveTint.copy(alpha = 0.28f),
-                            ),
-                        ),
-                )
-            }
         }
 
         CompositionLocalProvider(
@@ -682,7 +668,7 @@ private fun MobileStreamsLayout(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
                 )
             }
 
@@ -724,16 +710,17 @@ private fun RefreshGlassButton(isLoading: Boolean, onClick: () -> Unit, modifier
     )
     Box(
         modifier = modifier
-            .size(40.dp)
+            .size(com.nuvio.app.core.ui.theme.Glass.MinTouchTarget)
             .nuvioPressScale(pressedScale = 0.9f)
-            .linksSurface(CircleShape)
+            .glass(CircleShape)
+            .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = Icons.Rounded.Refresh,
             contentDescription = stringResource(Res.string.streams_refresh),
-            tint = MaterialTheme.colorScheme.onBackground,
+            tint = Color.White,
             modifier = Modifier
                 .size(22.dp)
                 .graphicsLayer { rotationZ = if (isLoading) rotation else 0f },
@@ -886,9 +873,9 @@ private fun LinksHero(
             if (overline != null) {
                 Text(
                     text = overline.uppercase(),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.2.sp,
+                    letterSpacing = 1.6.sp,
                     color = Color.White.copy(alpha = 0.72f),
                     maxLines = 1,
                 )
@@ -906,7 +893,7 @@ private fun LinksHero(
             } else {
                 Text(
                     text = episodeTitle ?: title,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 31.sp),
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     maxLines = 2,
@@ -914,39 +901,25 @@ private fun LinksHero(
                 )
             }
             if (imdbRating != null || genres.isNotEmpty()) {
-                // One line that scrolls sideways, instead of three lines of chips.
-                Row(
-                    modifier = Modifier.padding(top = 2.dp).horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    imdbRating?.takeIf { it.isNotBlank() && it != "0" && it != "N/A" }?.let { rating ->
-                        Text(
-                            text = "IMDb ${rating.replace('.', ',')}",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.Black,
-                            maxLines = 1,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(percent = 50))
-                                .background(Color(0xFFF5C518))
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
+                // One plain line: « IMDb 6,7 » in yellow, then the genres, cut with « … ».
+                val rating = imdbRating?.takeIf { it.isNotBlank() && it != "0" && it != "N/A" }
+                val line = androidx.compose.ui.text.buildAnnotatedString {
+                    if (rating != null) {
+                        pushStyle(androidx.compose.ui.text.SpanStyle(color = com.nuvio.app.core.ui.theme.Glass.ImdbColor, fontWeight = FontWeight.Bold))
+                        append("IMDb ${rating.replace('.', ',')}")
+                        pop()
+                        if (genres.isNotEmpty()) append("  ·  ")
                     }
-                    genres.take(3).forEach { genre ->
-                        Text(
-                            text = genre,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = Color.White,
-                            maxLines = 1,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(percent = 50))
-                                .background(Color.Black.copy(alpha = 0.35f))
-                                .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(percent = 50))
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
-                    }
+                    append(genres.take(3).joinToString(" · "))
                 }
+                Text(
+                    text = line,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+                    color = Color.White.copy(alpha = 0.75f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
             }
         }
     }
@@ -1859,6 +1832,7 @@ internal fun FooterLoadingBlock(
     checkingMoreAddonsText: String,
     modifier: Modifier = Modifier,
 ) {
+    // Centred, small, with a small spinner (Liquid glass look).
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -1866,14 +1840,19 @@ internal fun FooterLoadingBlock(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        androidx.compose.material3.CircularProgressIndicator(
+            modifier = Modifier.size(14.dp),
+            strokeWidth = 1.5.dp,
+            color = Color.White.copy(alpha = 0.65f),
+        )
+        Spacer(Modifier.width(8.dp))
         Text(
             text = checkingMoreAddonsText,
-            modifier = Modifier.shimmer(),
             style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
             ),
-            color = MaterialTheme.colorScheme.primary,
+            color = Color.White.copy(alpha = 0.65f),
         )
     }
 }
@@ -1920,57 +1899,52 @@ internal fun StreamSearchField(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val trailingContent: (@Composable () -> Unit)? = if (query.isEmpty()) null else {
-        {
-            IconButton(onClick = { onQueryChange("") }) {
+    // 50 dp glass pill floating at the bottom, with a magnifier (Liquid glass look).
+    val shape = RoundedCornerShape(percent = 50)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(50.dp)
+            .glass(shape)
+            .padding(start = 18.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Search,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.75f),
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (query.isEmpty()) {
+                Text(
+                    text = stringResource(Res.string.streams_search_placeholder),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
+                    color = Color.White.copy(alpha = 0.55f),
+                    maxLines = 1,
+                )
+            }
+            androidx.compose.foundation.text.BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, color = Color.White),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (query.isNotEmpty()) {
+            IconButton(onClick = { onQueryChange("") }, modifier = Modifier.size(44.dp)) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = stringResource(Res.string.streams_search_clear),
-                    tint = MaterialTheme.nuvio.colors.textMuted,
+                    tint = Color.White.copy(alpha = 0.75f),
                 )
             }
+        } else {
+            Spacer(Modifier.width(14.dp))
         }
-    }
-    if (!isAmbientLiquidGlassActive()) {
-        NuvioInputField(
-            value = query,
-            onValueChange = onQueryChange,
-            placeholder = stringResource(Res.string.streams_search_placeholder),
-            modifier = modifier,
-            trailingContent = trailingContent,
-        )
-        return
-    }
-    val tokens = MaterialTheme.nuvio
-    val fieldShape = RoundedCornerShape(percent = 50)
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .linksSurface(fieldShape),
-    ) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            shape = fieldShape,
-            placeholder = {
-                Text(
-                    text = stringResource(Res.string.streams_search_placeholder),
-                    color = tokens.colors.textMuted,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = tokens.colors.textPrimary),
-            trailingIcon = trailingContent,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = tokens.colors.borderFocus,
-                unfocusedBorderColor = Color.Transparent,
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                cursorColor = tokens.colors.accent,
-            ),
-        )
     }
 }
 

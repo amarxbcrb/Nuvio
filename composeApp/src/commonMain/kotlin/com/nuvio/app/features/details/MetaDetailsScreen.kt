@@ -70,6 +70,10 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.nuvio.app.core.ui.themePalette
+import nuvio.composeapp.generated.resources.action_back
+import com.nuvio.app.navigation.LocalUseNativeNavigation
+import com.nuvio.app.navigation.LocalNativeNavigationBarHidden
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.graphicsLayer
@@ -1192,24 +1196,25 @@ fun MetaDetailsScreen(
                     val glassStyle by com.nuvio.app.features.settings.ThemeSettingsRepository.liquidGlassEffectsEnabled.collectAsStateWithLifecycle()
                     val storedBackgroundMode = metaScreenSettingsUiState.backgroundMode
                     val backgroundMode = when {
+                        // Liquid glass look: the blurred artwork behind the page whenever there is one.
+                        !backdropUrl.isNullOrBlank() -> MetaScreenBackgroundMode.Cinematic
                         glassStyle && com.nuvio.app.core.ui.glass.isLiquidGlassAvailable() -> MetaScreenBackgroundMode.Cinematic
                         storedBackgroundMode == MetaScreenBackgroundMode.Cinematic -> MetaScreenBackgroundMode.Normal
                         else -> storedBackgroundMode
                     }
                     val dominantColorEnabled = backgroundMode == MetaScreenBackgroundMode.DominantColor &&
                         !backdropUrl.isNullOrBlank()
-                    // « Liquid glass » accent: buttons and background take the artwork's colour.
-                    val adaptiveGlass = MaterialTheme.themePalette.glassAccent && !backdropUrl.isNullOrBlank()
+                    // Adaptive accent: the artwork's dominant colour (kmpalette), #D04A8A when none.
                     val extractedDominantColor = rememberArtworkDominantColor(
                         url = backdropUrl,
-                        enabled = dominantColorEnabled || adaptiveGlass,
+                        enabled = !backdropUrl.isNullOrBlank(),
                     )
                     val artworkTint by animateColorAsState(
-                        targetValue = extractedDominantColor?.asGlassTint() ?: Color.Transparent,
+                        targetValue = extractedDominantColor ?: com.nuvio.app.core.ui.theme.Glass.DefaultAccent,
                         animationSpec = tween(durationMillis = 420, easing = LinearOutSlowInEasing),
                         label = "detail_artwork_tint",
                     )
-                    val adaptiveTint = artworkTint.takeIf { adaptiveGlass && extractedDominantColor != null }
+                    val adaptiveTint: Color? = artworkTint
                     val dominantBackdropTargetColor = if (dominantColorEnabled && extractedDominantColor != null) {
                         dominantBackdropBlendColor(extractedDominantColor, colorScheme.background)
                     } else {
@@ -1285,10 +1290,14 @@ fun MetaDetailsScreen(
                                     MetaScreenBackgroundMode.Normal -> Unit
                                     // The AMOLED black theme has no blurred artwork behind the page.
                                     MetaScreenBackgroundMode.Cinematic -> if (backdropUrl != null && com.nuvio.app.core.ui.glass.LiquidGlassSettings.enabled) {
+                                        // The artwork blurred by 40 dp, more saturated, darkened by 45 %.
                                         val cinematicModifier = Modifier
                                             .fillMaxSize()
-                                            .blur(48.dp)
+                                            .blur(40.dp)
                                             .nuvioBackdropSource(cinematicArtworkBackdrop)
+                                        val saturated = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+                                            androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(1.4f) },
+                                        )
                                         val heroPainter = heroBackdropPainter
                                         if (heroPainter != null) {
                                             Image(
@@ -1296,6 +1305,7 @@ fun MetaDetailsScreen(
                                                 contentDescription = null,
                                                 modifier = cinematicModifier,
                                                 contentScale = ContentScale.Crop,
+                                                colorFilter = saturated,
                                             )
                                         } else if (deferredMetaWorkAllowed) {
                                             AsyncImage(
@@ -1303,34 +1313,13 @@ fun MetaDetailsScreen(
                                                 contentDescription = null,
                                                 modifier = cinematicModifier,
                                                 contentScale = ContentScale.Crop,
+                                                colorFilter = saturated,
                                             )
                                         }
-                                        // The artwork's colour over the blur (« Liquid glass » accent).
-                                        if (adaptiveTint != null) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .background(
-                                                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                                                            0f to adaptiveTint.copy(alpha = 0.22f),
-                                                            0.5f to adaptiveTint.copy(alpha = 0.38f),
-                                                            1f to adaptiveTint.copy(alpha = 0.30f),
-                                                        ),
-                                                    ),
-                                            )
-                                        }
-                                        // Black shade like the original Nuvio: lighter at the top, where
-                                        // the sharp artwork melts in, darker toward the bottom.
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxSize()
-                                                .background(
-                                                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                                                        0f to Color.Black.copy(alpha = 0.34f),
-                                                        0.55f to Color.Black.copy(alpha = 0.48f),
-                                                        1f to Color.Black.copy(alpha = 0.64f),
-                                                    ),
-                                                ),
+                                                .background(Color.Black.copy(alpha = 0.45f)),
                                         )
                                     }
                                     MetaScreenBackgroundMode.DominantColor -> {
@@ -2136,18 +2125,19 @@ private fun DetailHeaderOverlay(
         label = "detail_floating_header_progress",
     )
 
-    if (headerProgress <= 0.05f) {
-        NuvioBackButton(
+    if (headerProgress <= 0.05f && !(LocalUseNativeNavigation.current && !LocalNativeNavigationBarHidden.current)) {
+        // Glass circle over the artwork (Liquid glass look).
+        com.nuvio.app.core.ui.theme.GlassCircleButton(
+            icon = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack,
+            contentDescription = stringResource(Res.string.action_back),
             onClick = onBack,
             modifier = Modifier
                 .padding(LocalVerticalBarPadding.current)
                 .padding(
-                    start = 12.dp,
+                    start = 16.dp,
                     top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp,
                 )
                 .zIndex(2f),
-            containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onBackground,
         )
     }
 
