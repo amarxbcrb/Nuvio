@@ -342,12 +342,6 @@ private fun attributionItems(): List<AttributionItem> = listOf(
         link = TmdbUrl,
     ),
     AttributionItem(
-        titleRes = Res.string.settings_licenses_attributions_trakt_title,
-        bodyRes = Res.string.settings_licenses_attributions_trakt_body,
-        logo = IntegrationLogo.Trakt,
-        link = TraktUrl,
-    ),
-    AttributionItem(
         titleRes = Res.string.settings_licenses_attributions_simkl_title,
         bodyRes = Res.string.settings_licenses_attributions_simkl_body,
         logo = IntegrationLogo.Simkl,

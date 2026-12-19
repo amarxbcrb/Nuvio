@@ -129,11 +129,8 @@ import org.jetbrains.compose.resources.stringResource
 
 internal fun LazyListScope.trackingSettingsContent(
     isTablet: Boolean,
-    traktUiState: TraktAuthUiState,
     simklUiState: SimklAuthUiState,
     settingsUiState: TrackingSettingsUiState,
-    commentsEnabled: Boolean,
-    onCommentsEnabledChange: (Boolean) -> Unit,
     mdbListConnected: Boolean,
 ) {
     item {
@@ -143,7 +140,6 @@ internal fun LazyListScope.trackingSettingsContent(
         ) {
             TrackingProviderCards(
                 isTablet = isTablet,
-                traktUiState = traktUiState,
                 simklUiState = simklUiState,
             )
         }
@@ -157,7 +153,6 @@ internal fun LazyListScope.trackingSettingsContent(
             TrackingDataSources(
                 isTablet = isTablet,
                 settingsUiState = settingsUiState,
-                traktConnected = traktUiState.mode == TraktConnectionMode.CONNECTED,
                 simklConnected = simklUiState.mode == SimklConnectionMode.CONNECTED,
             )
         }
@@ -169,23 +164,6 @@ internal fun LazyListScope.trackingSettingsContent(
             isTablet = isTablet,
         ) {
             TrackingInAppRatingSection(isTablet = isTablet)
-        }
-    }
-
-    if (traktUiState.mode == TraktConnectionMode.CONNECTED) {
-        item {
-            SettingsSection(
-                title = stringResource(Res.string.settings_tracking_viewing_discovery),
-                isTablet = isTablet,
-            ) {
-                TrackingViewingAndDiscovery(
-                    isTablet = isTablet,
-                    settingsUiState = settingsUiState,
-                    traktConnected = true,
-                    commentsEnabled = commentsEnabled,
-                    onCommentsEnabledChange = onCommentsEnabledChange,
-                )
-            }
         }
     }
 
@@ -253,7 +231,6 @@ private enum class TrackingDataPicker {
 private fun TrackingDataSources(
     isTablet: Boolean,
     settingsUiState: TrackingSettingsUiState,
-    traktConnected: Boolean,
     simklConnected: Boolean,
 ) {
     var activePickerName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -267,7 +244,6 @@ private fun TrackingDataSources(
     val anilistConnected by remember { AniListTracker.ensureLoaded(); AniListTracker.isAuthenticated }.collectAsStateWithLifecycle()
     val wetrakrConnected by remember { WeTrakrTracker.ensureLoaded(); WeTrakrTracker.isAuthenticated }.collectAsStateWithLifecycle()
     val connectedProviders = buildSet {
-        if (traktConnected) add(TrackingProviderId.TRAKT)
         if (simklConnected) add(TrackingProviderId.SIMKL)
         if (mdblistConnected) add(TrackingProviderId.MDBLIST)
         if (anilistConnected) add(TrackingProviderId.ANILIST)
@@ -329,10 +305,10 @@ private fun TrackingDataSources(
                 },
             )
         }
-        if (traktConnected || simklConnected) {
+        if (simklConnected) {
             val effectiveRecommendationsSource = effectiveTrackingRecommendationsSource(
                 source = settingsUiState.moreLikeThisSource,
-                traktConnected = traktConnected,
+                traktConnected = false,
             )
             val recommendationsFallback = if (effectiveRecommendationsSource != settingsUiState.moreLikeThisSource) {
                 stringResource(
@@ -361,7 +337,7 @@ private fun TrackingDataSources(
             title = stringResource(Res.string.trakt_library_source_dialog_title),
             subtitle = stringResource(Res.string.trakt_library_source_dialog_subtitle),
             selectedValue = effectiveLibrarySource,
-            options = librarySourceOptions(traktConnected, simklConnected, mdblistConnected, anilistConnected, wetrakrConnected),
+            options = librarySourceOptions(simklConnected, mdblistConnected, anilistConnected, wetrakrConnected),
             onSelected = TrackingSettingsRepository::setLibrarySourceMode,
             onDismiss = { activePickerName = null },
         )
@@ -370,7 +346,7 @@ private fun TrackingDataSources(
             title = stringResource(Res.string.trakt_watch_progress_dialog_title),
             subtitle = stringResource(Res.string.tracking_watch_progress_dialog_subtitle),
             selectedValue = effectiveProgressSource,
-            options = watchProgressSourceOptions(traktConnected, simklConnected, mdblistConnected, anilistConnected, wetrakrConnected),
+            options = watchProgressSourceOptions(simklConnected, mdblistConnected, anilistConnected, wetrakrConnected),
             onSelected = { source ->
                 scope.launch {
                     WatchProgressSourceCoordinator.selectSource(
@@ -387,70 +363,10 @@ private fun TrackingDataSources(
             subtitle = stringResource(Res.string.trakt_more_like_this_source_dialog_subtitle),
             selectedValue = effectiveTrackingRecommendationsSource(
                 source = settingsUiState.moreLikeThisSource,
-                traktConnected = traktConnected,
+                traktConnected = false,
             ),
-            options = recommendationsSourceOptions(traktConnected),
+            options = recommendationsSourceOptions(),
             onSelected = TrackingSettingsRepository::setMoreLikeThisSource,
-            onDismiss = { activePickerName = null },
-        )
-        null -> Unit
-    }
-}
-
-private enum class TrackingViewingPicker {
-    CONTINUE_WATCHING,
-}
-
-@Composable
-private fun TrackingViewingAndDiscovery(
-    isTablet: Boolean,
-    settingsUiState: TrackingSettingsUiState,
-    traktConnected: Boolean,
-    commentsEnabled: Boolean,
-    onCommentsEnabledChange: (Boolean) -> Unit,
-) {
-    var activePickerName by rememberSaveable { mutableStateOf<String?>(null) }
-    val activePicker = activePickerName?.let(TrackingViewingPicker::valueOf)
-    val traktProgressActive = traktConnected && settingsUiState.watchProgressSource == WatchProgressSource.TRAKT
-    val connectTraktFirst = stringResource(
-        Res.string.settings_tracking_connect_first,
-        TrackingBrand.TRAKT.displayName,
-    )
-
-    SettingsGroup(isTablet = isTablet) {
-        TrackingPreferenceActionRow(
-            title = stringResource(Res.string.trakt_continue_watching_window),
-            description = stringResource(
-                if (traktProgressActive) Res.string.trakt_continue_watching_subtitle
-                else Res.string.settings_tracking_trakt_progress_required,
-            ),
-            value = continueWatchingDaysCapLabel(settingsUiState.continueWatchingDaysCap),
-            enabled = traktProgressActive,
-            isTablet = isTablet,
-            onClick = { activePickerName = TrackingViewingPicker.CONTINUE_WATCHING.name },
-        )
-        SettingsGroupDivider(isTablet = isTablet)
-        SettingsSwitchRow(
-            title = stringResource(Res.string.settings_trakt_comments),
-            description = listOfNotNull(
-                stringResource(Res.string.settings_trakt_comments_description),
-                connectTraktFirst.takeUnless { traktConnected },
-            ).joinToString("\n"),
-            checked = commentsEnabled,
-            enabled = traktConnected,
-            isTablet = isTablet,
-            onCheckedChange = onCommentsEnabledChange,
-        )
-    }
-
-    when (activePicker) {
-        TrackingViewingPicker.CONTINUE_WATCHING -> TrackingAdaptivePicker(
-            isTablet = isTablet,
-            title = stringResource(Res.string.trakt_cw_window_title),
-            subtitle = stringResource(Res.string.trakt_cw_window_subtitle),
-            selectedValue = normalizeTraktContinueWatchingDaysCap(settingsUiState.continueWatchingDaysCap),
-            options = continueWatchingOptions(),
-            onSelected = TrackingSettingsRepository::setContinueWatchingDaysCap,
             onDismiss = { activePickerName = null },
         )
         null -> Unit
@@ -532,26 +448,17 @@ private fun TrackingInlineErrorRow(
 
 @Composable
 private fun librarySourceOptions(
-    traktConnected: Boolean,
     simklConnected: Boolean,
     mdblistConnected: Boolean,
     anilistConnected: Boolean,
     wetrakrConnected: Boolean,
 ): List<TrackingPickerOption<LibrarySourceMode>> {
-    val traktAvailable = isTrackingBrandAvailable(TrackingBrand.TRAKT, traktConnected, simklConnected)
-    val simklAvailable = isTrackingBrandAvailable(TrackingBrand.SIMKL, traktConnected, simklConnected)
+    val simklAvailable = isTrackingBrandAvailable(TrackingBrand.SIMKL, false, simklConnected)
     return listOf(
         TrackingPickerOption(
             value = LibrarySourceMode.LOCAL,
             title = stringResource(Res.string.trakt_library_source_nuvio),
             description = stringResource(Res.string.settings_tracking_nuvio_library_description),
-        ),
-        TrackingPickerOption(
-            value = LibrarySourceMode.TRAKT,
-            title = stringResource(Res.string.trakt_library_source_trakt),
-            description = stringResource(Res.string.settings_tracking_trakt_library_description),
-            enabled = traktAvailable,
-            unavailableReason = trackingUnavailableReason(TrackingBrand.TRAKT, traktAvailable),
         ),
         TrackingPickerOption(
             value = LibrarySourceMode.SIMKL,
@@ -586,26 +493,17 @@ private fun librarySourceOptions(
 
 @Composable
 private fun watchProgressSourceOptions(
-    traktConnected: Boolean,
     simklConnected: Boolean,
     mdblistConnected: Boolean,
     anilistConnected: Boolean,
     wetrakrConnected: Boolean,
 ): List<TrackingPickerOption<WatchProgressSource>> {
-    val traktAvailable = isTrackingBrandAvailable(TrackingBrand.TRAKT, traktConnected, simklConnected)
-    val simklAvailable = isTrackingBrandAvailable(TrackingBrand.SIMKL, traktConnected, simklConnected)
+    val simklAvailable = isTrackingBrandAvailable(TrackingBrand.SIMKL, false, simklConnected)
     return listOf(
         TrackingPickerOption(
             value = WatchProgressSource.NUVIO_SYNC,
             title = stringResource(Res.string.trakt_watch_progress_source_nuvio),
             description = stringResource(Res.string.settings_tracking_nuvio_progress_description),
-        ),
-        TrackingPickerOption(
-            value = WatchProgressSource.TRAKT,
-            title = stringResource(Res.string.trakt_watch_progress_source_trakt),
-            description = stringResource(Res.string.settings_tracking_trakt_progress_description),
-            enabled = traktAvailable,
-            unavailableReason = trackingUnavailableReason(TrackingBrand.TRAKT, traktAvailable),
         ),
         TrackingPickerOption(
             value = WatchProgressSource.SIMKL,
@@ -639,20 +537,7 @@ private fun watchProgressSourceOptions(
 }
 
 @Composable
-private fun continueWatchingOptions(): List<TrackingPickerOption<Int>> =
-    TraktContinueWatchingDaysOptions.map { days ->
-        val normalizedDays = normalizeTraktContinueWatchingDaysCap(days)
-        TrackingPickerOption(
-            value = normalizedDays,
-            title = continueWatchingDaysCapLabel(normalizedDays),
-        )
-    }
-
-@Composable
-private fun recommendationsSourceOptions(
-    traktConnected: Boolean,
-): List<TrackingPickerOption<MoreLikeThisSourcePreference>> {
-    val traktAvailable = isTrackingBrandAvailable(TrackingBrand.TRAKT, traktConnected, simklConnected = false)
+private fun recommendationsSourceOptions(): List<TrackingPickerOption<MoreLikeThisSourcePreference>> {
     val simklConnected = com.nuvio.app.features.simkl.SimklAuthRepository.let {
         it.ensureLoaded()
         it.isAuthenticated.value
@@ -662,13 +547,6 @@ private fun recommendationsSourceOptions(
             value = MoreLikeThisSourcePreference.TMDB,
             title = stringResource(Res.string.trakt_more_like_this_source_tmdb),
             description = stringResource(Res.string.settings_tracking_tmdb_recommendations_description),
-        ),
-        TrackingPickerOption(
-            value = MoreLikeThisSourcePreference.TRAKT,
-            title = stringResource(Res.string.trakt_more_like_this_source_trakt),
-            description = stringResource(Res.string.settings_tracking_trakt_recommendations_description),
-            enabled = traktAvailable,
-            unavailableReason = trackingUnavailableReason(TrackingBrand.TRAKT, traktAvailable),
         ),
         TrackingPickerOption(
             value = MoreLikeThisSourcePreference.SIMKL,
@@ -715,16 +593,6 @@ private fun moreLikeThisSourceLabel(source: MoreLikeThisSourcePreference): Strin
     MoreLikeThisSourcePreference.TRAKT -> stringResource(Res.string.trakt_more_like_this_source_trakt)
     MoreLikeThisSourcePreference.TMDB -> stringResource(Res.string.trakt_more_like_this_source_tmdb)
     MoreLikeThisSourcePreference.SIMKL -> stringResource(Res.string.trakt_more_like_this_source_simkl)
-}
-
-@Composable
-private fun continueWatchingDaysCapLabel(daysCap: Int): String {
-    val normalized = normalizeTraktContinueWatchingDaysCap(daysCap)
-    return if (normalized == TRAKT_CONTINUE_WATCHING_DAYS_CAP_ALL) {
-        stringResource(Res.string.trakt_all_history)
-    } else {
-        stringResource(Res.string.trakt_days_format, normalized)
-    }
 }
 
 internal fun effectiveTrackingRecommendationsSource(

@@ -9,8 +9,6 @@ import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.compose_settings_page_debrid
 import nuvio.composeapp.generated.resources.compose_settings_page_mdblist_ratings
 import nuvio.composeapp.generated.resources.compose_settings_page_omdb
-import nuvio.composeapp.generated.resources.compose_settings_page_trakt_keys
-import nuvio.composeapp.generated.resources.settings_integrations_trakt_description
 import nuvio.composeapp.generated.resources.compose_settings_page_tmdb_enrichment
 import nuvio.composeapp.generated.resources.settings_integrations_debrid_description
 import nuvio.composeapp.generated.resources.settings_integrations_mdblist_description
@@ -25,7 +23,6 @@ internal fun LazyListScope.integrationsContent(
     onTmdbClick: () -> Unit,
     onMdbListClick: () -> Unit,
     onOmdbClick: () -> Unit,
-    onTraktKeysClick: () -> Unit,
 ) {
     // Plus de Live TV ni de Discord dans les intégrations.
     item {
@@ -64,14 +61,6 @@ internal fun LazyListScope.integrationsContent(
                     icon = Icons.Rounded.Theaters,
                     isTablet = isTablet,
                     onClick = onOmdbClick,
-                )
-                SettingsGroupDivider(isTablet = isTablet)
-                SettingsNavigationRow(
-                    title = stringResource(Res.string.compose_settings_page_trakt_keys),
-                    description = stringResource(Res.string.settings_integrations_trakt_description),
-                    icon = Icons.Rounded.Key,
-                    isTablet = isTablet,
-                    onClick = onTraktKeysClick,
                 )
             }
         }

@@ -30,7 +30,6 @@ import nuvio.composeapp.generated.resources.compose_settings_page_media_servers
 import nuvio.composeapp.generated.resources.compose_settings_page_meta_screen
 import nuvio.composeapp.generated.resources.compose_settings_page_notifications
 import nuvio.composeapp.generated.resources.compose_settings_page_omdb
-import nuvio.composeapp.generated.resources.compose_settings_page_trakt_keys
 import nuvio.composeapp.generated.resources.compose_settings_page_playback
 import nuvio.composeapp.generated.resources.compose_settings_page_plugins
 import nuvio.composeapp.generated.resources.compose_settings_page_cloudstream
@@ -210,11 +209,6 @@ internal enum class SettingsPage(
     ),
     Omdb(
         titleRes = Res.string.compose_settings_page_omdb,
-        category = SettingsCategory.General,
-        parentPage = Integrations,
-    ),
-    TraktKeys(
-        titleRes = Res.string.compose_settings_page_trakt_keys,
         category = SettingsCategory.General,
         parentPage = Integrations,
     ),

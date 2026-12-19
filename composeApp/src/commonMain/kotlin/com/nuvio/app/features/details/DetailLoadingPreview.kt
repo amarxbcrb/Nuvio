@@ -118,9 +118,6 @@ internal fun DetailLoadingPlaceholder(type: String, id: String, modifier: Modifi
                 isTablet = isTablet,
                 cinematicBackground = true,
             )
-            Box(modifier = Modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.Center) {
-                NuvioLoadingIndicator(modifier = Modifier.size(28.dp))
-            }
         }
     }
 }

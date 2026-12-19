@@ -821,23 +821,6 @@ private fun FolderEditorPage(
                             }
                             TextButton(
                                 onClick = {
-                                    CollectionEditorRepository.showTraktSourcePicker()
-                                    onNavigateToPage?.invoke(
-                                        CollectionEditorPage.TraktSourcePicker,
-                                        traktSourcePickerTitle,
-                                    )
-                                },
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Add,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(stringResource(Res.string.collections_editor_add_trakt_source))
-                            }
-                            TextButton(
-                                onClick = {
                                     CollectionEditorRepository.showCatalogPicker()
                                     onNavigateToPage?.invoke(
                                         CollectionEditorPage.CatalogPicker,

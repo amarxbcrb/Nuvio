@@ -86,9 +86,6 @@ import com.nuvio.app.features.player.AndroidPlaybackEngine
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.simkl.SimklAuthRepository
 import com.nuvio.app.features.simkl.SimklAuthUiState
-import com.nuvio.app.features.trakt.TraktAuthUiState
-import com.nuvio.app.features.trakt.TraktAuthRepository
-import com.nuvio.app.features.trakt.TraktCommentsSettings
 import com.nuvio.app.features.tracking.TrackingSettingsRepository
 import com.nuvio.app.features.tracking.TrackingSettingsUiState
 import com.nuvio.app.features.tmdb.TmdbSettings
@@ -214,17 +211,9 @@ fun SettingsScreen(
             DebridSettingsRepository.ensureLoaded()
             DebridSettingsRepository.uiState
         }.collectAsStateWithLifecycle()
-        val traktAuthUiState by remember {
-            TraktAuthRepository.ensureLoaded()
-            TraktAuthRepository.uiState
-        }.collectAsStateWithLifecycle()
         val simklAuthUiState by remember {
             SimklAuthRepository.ensureLoaded()
             SimklAuthRepository.uiState
-        }.collectAsStateWithLifecycle()
-        val traktCommentsEnabled by remember {
-            TraktCommentsSettings.ensureLoaded()
-            TraktCommentsSettings.enabled
         }.collectAsStateWithLifecycle()
         val mdbListConnected by remember {
             MdbListTracker.ensureLoaded()
@@ -468,9 +457,7 @@ fun SettingsScreen(
                         mdbListSettings = mdbListSettings,
                         debridSettings = debridSettings,
                         liveTvUiState = liveTvUiState,
-                        traktAuthUiState = traktAuthUiState,
                         simklAuthUiState = simklAuthUiState,
-                        traktCommentsEnabled = traktCommentsEnabled,
                         mdbListConnected = mdbListConnected,
                         trackingSettingsUiState = trackingSettingsUiState,
                         homescreenHeroEnabled = homescreenSettingsUiState.heroEnabled,
@@ -546,9 +533,7 @@ fun SettingsScreen(
                         mdbListSettings = mdbListSettings,
                         debridSettings = debridSettings,
                         liveTvUiState = liveTvUiState,
-                        traktAuthUiState = traktAuthUiState,
                         simklAuthUiState = simklAuthUiState,
-                        traktCommentsEnabled = traktCommentsEnabled,
                         mdbListConnected = mdbListConnected,
                         trackingSettingsUiState = trackingSettingsUiState,
                         homescreenHeroEnabled = homescreenSettingsUiState.heroEnabled,
@@ -637,9 +622,7 @@ private fun MobileSettingsScreen(
     mdbListSettings: MdbListSettings,
     debridSettings: DebridSettings,
     liveTvUiState: com.nuvio.app.features.livetv.LiveTvUiState,
-    traktAuthUiState: TraktAuthUiState,
     simklAuthUiState: SimklAuthUiState,
-    traktCommentsEnabled: Boolean,
     mdbListConnected: Boolean,
     trackingSettingsUiState: TrackingSettingsUiState,
     homescreenHeroEnabled: Boolean,
@@ -969,7 +952,6 @@ private fun MobileSettingsScreen(
                     onTmdbClick = { onPageChange(SettingsPage.TmdbEnrichment) },
                     onMdbListClick = { onPageChange(SettingsPage.MdbListRatings) },
                     onOmdbClick = { onPageChange(SettingsPage.Omdb) },
-                    onTraktKeysClick = { onPageChange(SettingsPage.TraktKeys) },
                 )
                 SettingsPage.Debrid -> debridSettingsContent(
                     isTablet = false,
@@ -977,12 +959,9 @@ private fun MobileSettingsScreen(
                 )
                 SettingsPage.TraktAuthentication -> trackingSettingsContent(
                     isTablet = false,
-                    traktUiState = traktAuthUiState,
                     simklUiState = simklAuthUiState,
                     settingsUiState = trackingSettingsUiState,
-                    commentsEnabled = traktCommentsEnabled,
                     mdbListConnected = mdbListConnected,
-                    onCommentsEnabledChange = TraktCommentsSettings::setEnabled,
                 )
                 SettingsPage.TmdbEnrichment -> tmdbSettingsContent(
                     isTablet = false,
@@ -996,7 +975,6 @@ private fun MobileSettingsScreen(
                     isTablet = false,
                     apiKey = omdbApiKey,
                 )
-                SettingsPage.TraktKeys -> traktKeysSettingsContent(isTablet = false)
                 SettingsPage.LiveTv -> liveTvSettingsContent(
                     isTablet = false,
                     uiState = liveTvUiState,
@@ -1103,9 +1081,7 @@ private fun TabletSettingsScreen(
     mdbListSettings: MdbListSettings,
     debridSettings: DebridSettings,
     liveTvUiState: com.nuvio.app.features.livetv.LiveTvUiState,
-    traktAuthUiState: TraktAuthUiState,
     simklAuthUiState: SimklAuthUiState,
-    traktCommentsEnabled: Boolean,
     mdbListConnected: Boolean,
     trackingSettingsUiState: TrackingSettingsUiState,
     homescreenHeroEnabled: Boolean,
@@ -1478,7 +1454,6 @@ private fun TabletSettingsScreen(
                         onTmdbClick = { onPageChange(SettingsPage.TmdbEnrichment) },
                         onMdbListClick = { onPageChange(SettingsPage.MdbListRatings) },
                         onOmdbClick = { onPageChange(SettingsPage.Omdb) },
-                        onTraktKeysClick = { onPageChange(SettingsPage.TraktKeys) },
                     )
                     SettingsPage.Debrid -> debridSettingsContent(
                         isTablet = true,
@@ -1486,12 +1461,9 @@ private fun TabletSettingsScreen(
                     )
                     SettingsPage.TraktAuthentication -> trackingSettingsContent(
                         isTablet = true,
-                        traktUiState = traktAuthUiState,
                         simklUiState = simklAuthUiState,
                         settingsUiState = trackingSettingsUiState,
-                        commentsEnabled = traktCommentsEnabled,
                         mdbListConnected = mdbListConnected,
-                        onCommentsEnabledChange = TraktCommentsSettings::setEnabled,
                     )
                     SettingsPage.TmdbEnrichment -> tmdbSettingsContent(
                         isTablet = true,
@@ -1505,7 +1477,6 @@ private fun TabletSettingsScreen(
                         isTablet = true,
                         apiKey = omdbApiKey,
                     )
-                    SettingsPage.TraktKeys -> traktKeysSettingsContent(isTablet = true)
                     SettingsPage.LiveTv -> liveTvSettingsContent(
                         isTablet = true,
                         uiState = liveTvUiState,

@@ -117,10 +117,8 @@ import com.nuvio.app.features.details.components.LocalDetailCategoriesAction
 import com.nuvio.app.features.library.LibraryCategoryPickerDialog
 import com.nuvio.app.features.library.LibraryItem
 import com.nuvio.app.features.library.LibrarySourceMode
-import com.nuvio.app.features.details.components.CommentDetailSheet
 import com.nuvio.app.features.details.components.DetailAdditionalInfoSection
 import com.nuvio.app.features.details.components.DetailCastSection
-import com.nuvio.app.features.details.components.DetailCommentsSection
 import com.nuvio.app.features.details.components.DetailEpisodeRatingMap
 import com.nuvio.app.features.details.components.hasEpisodeRatingMap
 import com.nuvio.app.features.details.components.DetailFloatingHeader
@@ -158,9 +156,6 @@ import com.nuvio.app.features.streams.rememberPlaybackAvailability
 import com.nuvio.app.features.streams.StreamAutoPlayPolicy
 import com.nuvio.app.features.tmdb.TmdbSettingsRepository
 import com.nuvio.app.features.trakt.TraktAuthRepository
-import com.nuvio.app.features.trakt.TraktCommentReview
-import com.nuvio.app.features.trakt.TraktCommentsRepository
-import com.nuvio.app.features.trakt.TraktCommentsSettings
 import com.nuvio.app.features.trakt.TraktConnectionMode
 import com.nuvio.app.features.tracking.TrackingLibraryTab
 import com.nuvio.app.features.tracking.TrackingMembershipApplyResult
@@ -279,17 +274,6 @@ fun MetaDetailsScreen(
     val cinematicContentBackdrop = rememberNuvioBackdrop()
     var selectedSeasonForActions by remember(type, id) { mutableStateOf<Int?>(null) }
     var userRatingSheetRequest by remember(type, id) { mutableStateOf<UserRatingSheetRequest?>(null) }
-    val commentsEnabled by remember {
-        TraktCommentsSettings.ensureLoaded()
-        TraktCommentsSettings.enabled
-    }.collectAsStateWithLifecycle()
-    var comments by remember(type, id) { mutableStateOf<List<TraktCommentReview>>(emptyList()) }
-    var commentsCurrentPage by remember(type, id) { mutableIntStateOf(0) }
-    var commentsPageCount by remember(type, id) { mutableIntStateOf(0) }
-    var isCommentsLoading by remember(type, id) { mutableStateOf(false) }
-    var isCommentsLoadingMore by remember(type, id) { mutableStateOf(false) }
-    var commentsError by remember(type, id) { mutableStateOf<String?>(null) }
-    var selectedComment by remember(type, id) { mutableStateOf<TraktCommentReview?>(null) }
     val detailsScope = rememberCoroutineScope()
     var showLibraryListPicker by remember(type, id) { mutableStateOf(false) }
     var pickerTabs by remember(type, id) { mutableStateOf<List<TrackingLibraryTab>>(emptyList()) }
@@ -356,10 +340,6 @@ fun MetaDetailsScreen(
         }
     }
 
-    // Trakt comments are public and TMDB reviews need no account: no Trakt login required.
-    val shouldShowComments = commentsEnabled &&
-        displayedMeta != null &&
-        displayedMeta.type.lowercase().let { it == "movie" || it == "series" || it == "show" || it == "tv" }
 
     LaunchedEffect(displayedMeta?.id) {
         deferredMetaWorkAllowed = false
@@ -369,36 +349,6 @@ fun MetaDetailsScreen(
         }
     }
 
-    // Language and episode chosen above the comments.
-    val commentsFilter by MetaCommentsRepository.filter.collectAsStateWithLifecycle()
-    LaunchedEffect(displayedMeta?.id) {
-        displayedMeta?.id?.let(MetaCommentsRepository::onTitleShown)
-    }
-    LaunchedEffect(displayedMeta?.id, shouldShowComments, deferredMetaWorkAllowed, commentsFilter) {
-        if (displayedMeta == null || !shouldShowComments) {
-            comments = emptyList()
-            commentsCurrentPage = 0
-            commentsPageCount = 0
-            commentsError = null
-            return@LaunchedEffect
-        }
-        if (!deferredMetaWorkAllowed) return@LaunchedEffect
-        isCommentsLoading = true
-        commentsError = null
-        try {
-            val result = MetaCommentsRepository.getCommentsPage(displayedMeta, page = 1)
-            comments = result.items
-            commentsCurrentPage = result.currentPage
-            commentsPageCount = result.pageCount
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            // Another language or episode was chosen meanwhile: its own loading takes over. Caught
-            // as an error, the old request blanked the list and stopped the new one's loading.
-            throw e
-        } catch (e: Exception) {
-            commentsError = e.message ?: getString(Res.string.details_comments_load_failed)
-        }
-        isCommentsLoading = false
-    }
 
     LaunchedEffect(type, id, displayedMeta, uiState.isLoading, autoLoadAttempted) {
         if (!autoLoadAttempted && displayedMeta == null && !uiState.isLoading) {
@@ -1424,44 +1374,6 @@ fun MetaDetailsScreen(
                                         hasAdditionalInfoSection = hasAdditionalInfoSection,
                                         hasCollectionSection = hasCollectionSection,
                                         hasMoreLikeThisSection = hasMoreLikeThisSection,
-                                        shouldShowComments = shouldShowComments,
-                                        comments = comments,
-                                        isCommentsLoading = isCommentsLoading,
-                                        isCommentsLoadingMore = isCommentsLoadingMore,
-                                        commentsCurrentPage = commentsCurrentPage,
-                                        commentsPageCount = commentsPageCount,
-                                        commentsError = commentsError,
-                                        onRetryComments = {
-                                            detailsScope.launch {
-                                                isCommentsLoading = true
-                                                commentsError = null
-                                                try {
-                                                    val result = MetaCommentsRepository.getCommentsPage(meta, page = 1, forceRefresh = true)
-                                                    comments = result.items
-                                                    commentsCurrentPage = result.currentPage
-                                                    commentsPageCount = result.pageCount
-                                                } catch (e: Exception) {
-                                                    commentsError = e.message ?: getString(Res.string.details_comments_load_failed)
-                                                }
-                                                isCommentsLoading = false
-                                            }
-                                        },
-                                        onLoadMoreComments = {
-                                            detailsScope.launch {
-                                                isCommentsLoadingMore = true
-                                                try {
-                                                    val nextPage = commentsCurrentPage + 1
-                                                    val result = MetaCommentsRepository.getCommentsPage(meta, page = nextPage)
-                                                    val existingIds = comments.map { it.id }.toSet()
-                                                    val newComments = result.items.filter { it.id !in existingIds }
-                                                    comments = comments + newComments
-                                                    commentsCurrentPage = result.currentPage
-                                                    commentsPageCount = result.pageCount
-                                                } catch (_: Exception) { }
-                                                isCommentsLoadingMore = false
-                                            }
-                                        },
-                                        onCommentClick = { review -> selectedComment = review },
                                         onTrailerClick = resolveTrailer,
                                         progressByVideoId = progressByVideoId,
                                         watchedKeys = watchedUiState.watchedKeys,
@@ -1840,43 +1752,6 @@ fun MetaDetailsScreen(
                             onPendingChange = { pendingTrackingRemoval = it },
                         )
 
-                        selectedComment?.let { comment ->
-                            val commentIndex = comments.indexOfFirst { it.id == comment.id }.coerceAtLeast(0)
-                            CommentDetailSheet(
-                                comment = comment,
-                                currentIndex = commentIndex,
-                                totalCount = comments.size,
-                                canGoBack = commentIndex > 0,
-                                canGoForward = commentIndex < comments.size - 1,
-                                onPrevious = {
-                                    if (commentIndex > 0) {
-                                        selectedComment = comments[commentIndex - 1]
-                                    }
-                                },
-                                onNext = {
-                                    val nextIndex = commentIndex + 1
-                                    if (nextIndex < comments.size) {
-                                        selectedComment = comments[nextIndex]
-                                    }
-                                    if (nextIndex >= comments.size - 3 && commentsCurrentPage < commentsPageCount) {
-                                        detailsScope.launch {
-                                            isCommentsLoadingMore = true
-                                            try {
-                                                val nextPage = commentsCurrentPage + 1
-                                                val result = MetaCommentsRepository.getCommentsPage(meta, page = nextPage)
-                                                val existingIds = comments.map { it.id }.toSet()
-                                                val newComments = result.items.filter { it.id !in existingIds }
-                                                comments = comments + newComments
-                                                commentsCurrentPage = result.currentPage
-                                                commentsPageCount = result.pageCount
-                                            } catch (_: Exception) { }
-                                            isCommentsLoadingMore = false
-                                        }
-                                    }
-                                },
-                                onDismiss = { selectedComment = null },
-                            )
-                        }
                     }
                 }
             }
@@ -2225,16 +2100,6 @@ private fun LazyListScope.configuredMetaSectionItems(
     hasAdditionalInfoSection: Boolean,
     hasCollectionSection: Boolean,
     hasMoreLikeThisSection: Boolean,
-    shouldShowComments: Boolean,
-    comments: List<TraktCommentReview>,
-    isCommentsLoading: Boolean,
-    isCommentsLoadingMore: Boolean,
-    commentsCurrentPage: Int,
-    commentsPageCount: Int,
-    commentsError: String?,
-    onRetryComments: () -> Unit,
-    onLoadMoreComments: () -> Unit,
-    onCommentClick: (TraktCommentReview) -> Unit,
     onTrailerClick: (MetaTrailer) -> Unit,
     progressByVideoId: Map<String, WatchProgressEntry>,
     watchedKeys: Set<String>,
@@ -2266,10 +2131,6 @@ private fun LazyListScope.configuredMetaSectionItems(
             hasAdditionalInfoSection = hasAdditionalInfoSection,
             hasCollectionSection = hasCollectionSection,
             hasMoreLikeThisSection = hasMoreLikeThisSection,
-            shouldShowComments = shouldShowComments,
-            comments = comments,
-            isCommentsLoading = isCommentsLoading,
-            commentsError = commentsError,
         )
 
     fun addSectionItem(
@@ -2317,16 +2178,6 @@ private fun LazyListScope.configuredMetaSectionItems(
                     hasAdditionalInfoSection = hasAdditionalInfoSection,
                     hasCollectionSection = hasCollectionSection,
                     hasMoreLikeThisSection = hasMoreLikeThisSection,
-                    shouldShowComments = shouldShowComments,
-                    comments = comments,
-                    isCommentsLoading = isCommentsLoading,
-                    isCommentsLoadingMore = isCommentsLoadingMore,
-                    commentsCurrentPage = commentsCurrentPage,
-                    commentsPageCount = commentsPageCount,
-                    commentsError = commentsError,
-                    onRetryComments = onRetryComments,
-                    onLoadMoreComments = onLoadMoreComments,
-                    onCommentClick = onCommentClick,
                     onTrailerClick = onTrailerClick,
                     progressByVideoId = progressByVideoId,
                     watchedKeys = watchedKeys,
@@ -2452,17 +2303,12 @@ private fun metaSectionHasContent(
     hasAdditionalInfoSection: Boolean,
     hasCollectionSection: Boolean,
     hasMoreLikeThisSection: Boolean,
-    shouldShowComments: Boolean,
-    comments: List<TraktCommentReview>,
-    isCommentsLoading: Boolean,
-    commentsError: String?,
 ): Boolean =
     when (key) {
         MetaScreenSectionKey.ACTIONS -> true
         MetaScreenSectionKey.OVERVIEW -> true
         MetaScreenSectionKey.PRODUCTION -> hasProductionSection
         MetaScreenSectionKey.CAST -> meta.cast.isNotEmpty()
-        MetaScreenSectionKey.COMMENTS -> shouldShowComments && (isCommentsLoading || comments.isNotEmpty() || !commentsError.isNullOrBlank() || commentsFilterChosen())
         MetaScreenSectionKey.TRAILERS -> hasTrailersSection
         MetaScreenSectionKey.EPISODES -> hasEpisodes
         MetaScreenSectionKey.DETAILS -> hasAdditionalInfoSection
@@ -2503,16 +2349,6 @@ private fun ConfiguredMetaSections(
     hasAdditionalInfoSection: Boolean,
     hasCollectionSection: Boolean,
     hasMoreLikeThisSection: Boolean,
-    shouldShowComments: Boolean,
-    comments: List<TraktCommentReview>,
-    isCommentsLoading: Boolean,
-    isCommentsLoadingMore: Boolean,
-    commentsCurrentPage: Int,
-    commentsPageCount: Int,
-    commentsError: String?,
-    onRetryComments: () -> Unit,
-    onLoadMoreComments: () -> Unit,
-    onCommentClick: (TraktCommentReview) -> Unit,
     onTrailerClick: (MetaTrailer) -> Unit,
     progressByVideoId: Map<String, WatchProgressEntry>,
     watchedKeys: Set<String>,
@@ -2536,7 +2372,6 @@ private fun ConfiguredMetaSections(
             MetaScreenSectionKey.OVERVIEW -> true
             MetaScreenSectionKey.PRODUCTION -> hasProductionSection
             MetaScreenSectionKey.CAST -> meta.cast.isNotEmpty()
-            MetaScreenSectionKey.COMMENTS -> shouldShowComments && (isCommentsLoading || comments.isNotEmpty() || !commentsError.isNullOrBlank() || commentsFilterChosen())
             MetaScreenSectionKey.TRAILERS -> hasTrailersSection
             MetaScreenSectionKey.EPISODES -> hasEpisodes
             MetaScreenSectionKey.DETAILS -> hasAdditionalInfoSection
@@ -2596,26 +2431,6 @@ private fun ConfiguredMetaSections(
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                 )
-            }
-            MetaScreenSectionKey.COMMENTS -> {
-                // Shown even when empty, so another language or episode can be chosen.
-                if (shouldShowComments) {
-                    DetailCommentsSection(
-                        episodes = meta.videos.takeIf {
-                            meta.type.lowercase().let { type -> type == "series" || type == "show" || type == "tv" }
-                        }.orEmpty(),
-                        comments = comments,
-                        isLoading = isCommentsLoading,
-                        isLoadingMore = isCommentsLoadingMore,
-                        canLoadMore = commentsCurrentPage < commentsPageCount,
-                        error = commentsError,
-                        onRetry = onRetryComments,
-                        onLoadMore = onLoadMoreComments,
-                        onCommentClick = onCommentClick,
-                        showHeader = showHeader,
-                        horizontalScrollPadding = horizontalScrollPadding,
-                    )
-                }
             }
             MetaScreenSectionKey.TRAILERS -> {
                 if (hasTrailersSection) {
@@ -2809,9 +2624,3 @@ private fun Color.blendTowards(target: Color, fraction: Float): Color {
 }
 
 
-/**
- * A language or an episode is chosen in the comments: the section stays, even with nothing to
- * show, so the choice can be changed back (it vanished as soon as a choice had no comment).
- */
-private fun commentsFilterChosen(): Boolean =
-    MetaCommentsRepository.filter.value != MetaCommentsFilter()

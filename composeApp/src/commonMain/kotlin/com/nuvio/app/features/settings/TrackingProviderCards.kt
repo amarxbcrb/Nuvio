@@ -181,7 +181,6 @@ internal fun SimklConnectionMode.toTrackingConnectionCardMode(): TrackingConnect
 @Composable
 internal fun TrackingProviderCards(
     isTablet: Boolean,
-    traktUiState: TraktAuthUiState,
     simklUiState: SimklAuthUiState,
 ) {
     val syncState by remember {
@@ -192,11 +191,6 @@ internal fun TrackingProviderCards(
     val uriHandler = LocalUriHandler.current
     var showSyncInfo by rememberSaveable { mutableStateOf(false) }
     var deviceCodeBrand by remember { mutableStateOf<TrackingBrand?>(null) }
-    val onTraktConnectWithCode: () -> Unit = {
-        TraktAuthRepository.setAuthenticationMethod(TraktAuthenticationMethod.DEVICE_CODE)
-        TraktAuthRepository.onConnectRequested()
-        deviceCodeBrand = TrackingBrand.TRAKT
-    }
     val onSimklConnectWithCode: () -> Unit = {
         SimklAuthRepository.setAuthenticationMethod(SimklAuthenticationMethod.DEVICE_CODE)
         SimklAuthRepository.onConnectRequested()
@@ -218,11 +212,6 @@ internal fun TrackingProviderCards(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(if (isTablet) 16.dp else 12.dp),
     ) {
-        TraktProviderCard(
-            uiState = traktUiState,
-            onConnectWithCodeRequested = onTraktConnectWithCode,
-            modifier = Modifier.fillMaxWidth(),
-        )
         SimklProviderCard(
             uiState = simklUiState,
             isSyncing = syncState.isLoading,
@@ -237,28 +226,13 @@ internal fun TrackingProviderCards(
         WeTrakrProviderCard(Modifier.fillMaxWidth())
     }
 
-    deviceCodeBrand?.let { brand ->
-        val isTrakt = brand == TrackingBrand.TRAKT
+    deviceCodeBrand?.let {
         TrackingDeviceCodeSheet(
-            userCode = if (isTrakt) {
-                TraktAuthRepository.pendingDeviceUserCode()
-            } else {
-                SimklAuthRepository.pendingDeviceUserCode()
-            },
-            verificationUrl = if (isTrakt) TraktAuthRepository.ACTIVATE_URL else SIMKL_PIN_VERIFICATION_URL,
-            isConnected = if (isTrakt) {
-                traktUiState.mode == TraktConnectionMode.CONNECTED
-            } else {
-                simklUiState.mode == SimklConnectionMode.CONNECTED
-            },
+            userCode = SimklAuthRepository.pendingDeviceUserCode(),
+            verificationUrl = SIMKL_PIN_VERIFICATION_URL,
+            isConnected = simklUiState.mode == SimklConnectionMode.CONNECTED,
             onOpenVerificationPage = { url -> uriHandler.openUri(url) },
-            onCancel = {
-                if (isTrakt) {
-                    TraktAuthRepository.onCancelAuthorization()
-                } else {
-                    SimklAuthRepository.onCancelAuthorization()
-                }
-            },
+            onCancel = { SimklAuthRepository.onCancelAuthorization() },
             onDismiss = { deviceCodeBrand = null },
         )
     }
@@ -266,48 +240,6 @@ internal fun TrackingProviderCards(
     if (showSyncInfo) {
         SimklSyncInfoDialog(onDismiss = { showSyncInfo = false })
     }
-}
-
-@Composable
-private fun TraktProviderCard(
-    uiState: TraktAuthUiState,
-    onConnectWithCodeRequested: () -> Unit,
-    modifier: Modifier,
-) {
-    TrackingProviderCard(
-        brand = TrackingBrand.TRAKT,
-        mode = uiState.mode.toTrackingConnectionCardMode(),
-        credentialsConfigured = uiState.credentialsConfigured,
-        isLoading = uiState.isLoading,
-        connectedLabel = stringResource(
-            Res.string.settings_trakt_connected_as,
-            uiState.username ?: stringResource(Res.string.settings_trakt_default_user),
-        ),
-        connectedDescription = stringResource(Res.string.settings_trakt_save_actions_description),
-        signInDescription = stringResource(Res.string.settings_trakt_sign_in_description),
-        finishSignInLabel = stringResource(Res.string.settings_trakt_finish_sign_in),
-        approvalDescription = stringResource(Res.string.settings_trakt_approval_redirect),
-        connectLabel = stringResource(Res.string.settings_trakt_connect),
-        openLoginLabel = stringResource(Res.string.settings_trakt_open_login),
-        disconnectLabel = stringResource(Res.string.settings_trakt_disconnect),
-        missingCredentialsMessage = stringResource(Res.string.settings_trakt_missing_credentials),
-        statusMessage = uiState.statusMessage.takeUnless {
-            uiState.mode == TraktConnectionMode.CONNECTED
-        },
-        errorMessage = uiState.errorMessage,
-        onConnectRequested = {
-            TraktAuthRepository.setAuthenticationMethod(TraktAuthenticationMethod.BROWSER_REDIRECT)
-            TraktAuthRepository.onConnectRequested()
-        },
-        onConnectWithCodeRequested = onConnectWithCodeRequested,
-        onResumeAuthorization = {
-            TraktAuthRepository.pendingAuthorizationUrl()
-                ?: TraktAuthRepository.onConnectRequested()
-        },
-        onCancelAuthorization = TraktAuthRepository::onCancelAuthorization,
-        onDisconnect = TraktAuthRepository::onDisconnectRequested,
-        modifier = modifier,
-    )
 }
 
 @Composable
