@@ -41,6 +41,7 @@ internal data class DetailLoadingArtwork(
     val name: String?,
     val background: String?,
     val logo: String?,
+    val genres: List<String> = emptyList(),
 )
 
 /** Remembers the artwork of the posters the user opened, so the details screen can show it at once. */
@@ -52,6 +53,7 @@ internal object DetailPreviewStore {
             name = preview.name.takeIf { it.isNotBlank() },
             background = preview.banner ?: preview.poster,
             logo = preview.logo,
+            genres = preview.genres,
         )
         if (artwork.background == null && artwork.logo == null) return
         entries.remove(key(preview.type, preview.id))
@@ -76,72 +78,49 @@ internal object DetailPreviewStore {
 
 @Composable
 internal fun DetailLoadingPlaceholder(type: String, id: String, modifier: Modifier = Modifier) {
-    // Looks like the page about to appear (its artwork on top fading out, its logo), so opening
-    // a title never shows a black screen and the page then takes over without a jump.
+    // The page is drawn at once with what the poster already told us: the same blurred background
+    // and the same hero (artwork fading out, logo, genres) as the finished page, so the details
+    // simply fill in under it with no black screen and no jump.
     val artwork = remember(type, id) { runCatching { DetailPreviewStore.find(type, id) }.getOrNull() }
     androidx.compose.foundation.layout.BoxWithConstraints(modifier = modifier.fillMaxSize().background(Color.Black)) {
-        val heroHeight = maxHeight * 0.62f
-        if (artwork?.background != null) {
-            AsyncImage(
-                model = artwork.background,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(heroHeight)
-                    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colorStops = Array(17) { index ->
-                                    val t = index / 16f
-                                    val progress = t * t * t * (t * (t * 6f - 15f) + 10f)
-                                    t to Color.Black.copy(alpha = 1f - progress)
-                                },
-                                startY = size.height * 0.58f,
-                                endY = size.height,
-                            ),
-                            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                        )
-                    },
-            )
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = heroHeight - 120.dp)
-                .padding(horizontal = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            var logoFailed by remember(artwork?.logo) { mutableStateOf(false) }
-            if (artwork?.logo != null && !logoFailed) {
-                AsyncImage(
-                    model = artwork.logo,
-                    contentDescription = artwork.name,
-                    contentScale = ContentScale.Fit,
-                    onError = { logoFailed = true },
-                    modifier = Modifier.fillMaxWidth(0.7f).height(90.dp),
-                )
-            } else if (artwork?.name != null) {
-                Text(
-                    text = artwork.name,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
-                    maxLines = 3,
-                )
-            } else {
-                // Nothing known about the title yet: the Nuvio logo instead of an empty black screen.
+        if (artwork?.background == null && artwork?.logo == null) {
+            // Nothing known about the title yet: the Nuvio logo instead of an empty black screen.
+            Column(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
                 Image(
                     painter = painterResource(Res.drawable.launch_symbol),
                     contentDescription = null,
                     modifier = Modifier.size(96.dp),
                 )
+                NuvioLoadingIndicator(modifier = Modifier.size(28.dp))
             }
-            NuvioLoadingIndicator(modifier = Modifier.size(28.dp))
+            return@BoxWithConstraints
+        }
+        val isTablet = minOf(maxWidth, maxHeight) >= 600.dp || maxWidth >= 720.dp
+        val backdrop = com.nuvio.app.core.ui.rememberArtworkBackdrop(imageUrl = artwork.background)
+        com.nuvio.app.core.ui.ArtworkBackdrop(image = backdrop)
+        val provisional = remember(type, id, artwork) {
+            MetaDetails(
+                id = id,
+                type = type,
+                name = artwork.name.orEmpty(),
+                background = artwork.background,
+                logo = artwork.logo,
+                genres = artwork.genres,
+            )
+        }
+        Column(modifier = Modifier.fillMaxSize()) {
+            com.nuvio.app.features.details.components.DetailHero(
+                meta = provisional,
+                isTablet = isTablet,
+                cinematicBackground = true,
+            )
+            Box(modifier = Modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.Center) {
+                NuvioLoadingIndicator(modifier = Modifier.size(28.dp))
+            }
         }
     }
 }

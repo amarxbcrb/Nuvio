@@ -41,6 +41,9 @@ internal fun NuvioNavigator.openPreview(meta: MetaPreview) {
     val collection = ServerCatalog.collectionTarget(meta)
     if (collection == null) {
         com.nuvio.app.features.details.DetailPreviewStore.put(meta)
+        // The details are asked for as the poster is tapped, so they are already on their way
+        // while the page opens.
+        com.nuvio.app.features.details.MetaDetailsRepository.load(meta.type, meta.id)
         navigate(DetailRoute(type = meta.type, id = meta.id, title = meta.name))
         return
     }

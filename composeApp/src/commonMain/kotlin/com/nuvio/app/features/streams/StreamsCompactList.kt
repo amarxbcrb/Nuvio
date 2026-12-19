@@ -1305,11 +1305,13 @@ internal fun PlayerSourceGroupCard(
     isEnabled: (StreamItem) -> Boolean,
     onPlay: (StreamItem) -> Unit,
 ) {
-    LinkGroup {
+    // As on the links screen in portrait: no card, a 64 dp source line, then its links with an
+    // accent edge and one wide « Lire » button, a hairline under the whole source.
+    Column(modifier = Modifier.fillMaxWidth().animateContentSize()) {
         SourceHeader(name = name, addonId = addonId, count = streams.size)
         streams.forEach { stream ->
-            LinkDivider()
             LinkRow(
+                stackedActions = true,
                 stream = stream,
                 isFilmSource = isCurrent(stream),
                 expanded = false,
@@ -1322,6 +1324,7 @@ internal fun PlayerSourceGroupCard(
                 enabled = isEnabled(stream),
             )
         }
+        LinkDivider()
     }
 }
 

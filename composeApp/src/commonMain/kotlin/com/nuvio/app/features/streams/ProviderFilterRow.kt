@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -446,14 +447,16 @@ private fun FilterChip(
         label = "filter_chip_scale",
     )
     // Liquid glass: a translucent pill with a light edge, tinted with the accent when selected.
-    val accent = MaterialTheme.nuvio.colors.accent
+    val accentRaw = MaterialTheme.nuvio.colors.accent
+    // A light accent (« Blanc ») under white text could not be read: a neutral glass is used then.
+    val accent = if (accentRaw.luminance() > 0.5f) Color(0xFF5A5A66) else accentRaw
     val containerColor by animateColorAsState(
         targetValue = if (isSelected) accent.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.10f),
         animationSpec = tween(durationMillis = 180),
         label = "filter_chip_container",
     )
     val edgeColor by animateColorAsState(
-        targetValue = if (isSelected) accent.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.16f),
+        targetValue = if (isSelected) Color.White.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.16f),
         animationSpec = tween(durationMillis = 180),
         label = "filter_chip_edge",
     )
