@@ -11,11 +11,12 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -60,6 +61,7 @@ private val SourceCardShape = RoundedCornerShape(24.dp)
 /** Status dot of a repository: error, refreshing, or fine. */
 enum class SourceRepositoryStatus { Ok, Refreshing, Error }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SourceRepositoryCard(
     title: String,
@@ -137,9 +139,11 @@ fun SourceRepositoryCard(
             ) {
                 Column {
                     Spacer(Modifier.height(18.dp))
-                    Row(
+                    // Capsules that wrap onto a second line instead of being cut at the screen edge.
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                         content = { tiles?.invoke(this) },
                     )
                     message?.let {
@@ -159,9 +163,9 @@ fun SourceRepositoryCard(
     }
 }
 
-/** A large square action of an opened repository (« Actualiser », « Copier », « Retirer »). */
+/** A capsule action of an opened repository (« Installer », « Actualiser », « Copier », « Retirer »). */
 @Composable
-fun RowScope.SourceActionTile(
+fun SourceActionTile(
     icon: ImageVector,
     label: String,
     modifier: Modifier = Modifier,
@@ -170,29 +174,31 @@ fun RowScope.SourceActionTile(
     onClick: () -> Unit,
 ) {
     val color = tint.copy(alpha = if (enabled) 1f else 0.4f)
-    Column(
+    val shape = RoundedCornerShape(percent = 50)
+    Row(
         modifier = modifier
-            .weight(1f)
+            .height(44.dp)
             .nuvioPressScale(pressedScale = 0.94f, enabled = enabled)
-            .nuvioGlassControl(RoundedCornerShape(18.dp))
+            .nuvioGlassControl(shape)
+            .clip(shape)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 14.dp, horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
         Text(
             label,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = color,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
 /** One source of a repository: name, a line of details, labelled actions below, and its switch. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SourceItemRow(
     title: String,
@@ -241,13 +247,13 @@ fun SourceItemRow(
             )
         }
         if (actions != null) {
-            Row(
+            // Wraps onto a second line: nothing runs past the right edge of the screen.
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp)
-                    .horizontalScroll(rememberScrollState()),
+                    .padding(top = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 content = actions,
             )
         }

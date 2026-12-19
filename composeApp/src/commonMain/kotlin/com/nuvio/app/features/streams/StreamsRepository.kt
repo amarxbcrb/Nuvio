@@ -36,6 +36,7 @@ import org.jetbrains.compose.resources.getString
 import kotlinx.coroutines.launch
 
 object StreamsRepository {
+    private const val STALE_LINKS_AFTER_SECONDS = 120L
     private val log = Logger.withTag("StreamsRepo")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _uiState = MutableStateFlow(StreamsUiState())
@@ -43,6 +44,9 @@ object StreamsRepository {
 
     private var activeJob: Job? = null
     private var activeRequestKey: String? = null
+
+    /** When the links of [activeRequestKey] were searched: addresses given by some extensions expire. */
+    private var activeRequestMark: kotlin.time.TimeMark? = null
 
     /** Request whose automatic pick the user cancelled to choose the source themselves. */
     private var dismissedAutoPlayToken: String? = null
@@ -166,13 +170,17 @@ object StreamsRepository {
         if (
             !forceRefresh &&
             activeRequestKey == requestKey &&
-            (currentState.groups.isNotEmpty() || currentState.emptyStateReason != null || currentState.isAnyLoading)
+            (currentState.groups.isNotEmpty() || currentState.emptyStateReason != null || currentState.isAnyLoading) &&
+            // Links older than two minutes are searched again: some extensions change their
+            // addresses all the time, and an old one no longer plays.
+            (currentState.isAnyLoading || (activeRequestMark?.elapsedNow()?.inWholeSeconds ?: 0L) < STALE_LINKS_AFTER_SECONDS)
         ) {
             log.d { "Skipping stream reload for unchanged request type=$type id=$videoId" }
             return
         }
 
         activeRequestKey = requestKey
+        activeRequestMark = kotlin.time.TimeSource.Monotonic.markNow()
         dismissedAutoPlayToken = null
         activeJob?.cancel()
         _uiState.value = StreamsUiState(requestToken = requestToken)

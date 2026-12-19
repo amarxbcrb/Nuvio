@@ -378,17 +378,52 @@ private class AndroidDexCloudStreamProvider(
 ) : CloudStreamProvider {
     private val log = Logger.withTag("CloudStreamProvider")
 
-    /** Addresses shipped with the extension, kept to undo the user's changes. */
-    private val defaultUrls: Map<MainAPI, String> = providers.associateWith { it.mainUrl }
+    /**
+     * The address each site uses when the user has not chosen one. It follows the extension: some
+     * of them (Amar TV…) change their own address all the time, and the first one seen at loading
+     * is forgotten as soon as the extension moves on, so « restore » and the re-applying of the
+     * user's addresses never bring an old address back.
+     */
+    private val defaultUrls: MutableMap<MainAPI, String> = providers.associateWith { it.mainUrl }.toMutableMap()
+
+    /** Addresses the extension used before, to point links saved with them at the current one. */
+    private val previousUrls: MutableMap<MainAPI, MutableSet<String>> = mutableMapOf()
+
+    /** Sites the user gave an address to: the extension's own address is not followed for them. */
+    private val userChosen: MutableSet<MainAPI> = mutableSetOf()
+
+    /** Searches run on several threads at once: the three collections above are read under this lock. */
+    private val addressLock = Any()
+
+    private fun MainAPI.followExtensionAddress() = synchronized(addressLock) {
+        if (this in userChosen) return@synchronized
+        val known = defaultUrls[this]
+        if (known != null && known != mainUrl) {
+            previousUrls.getOrPut(this) { mutableSetOf() }.add(known)
+        }
+        defaultUrls[this] = mainUrl
+    }
 
     override val sites: List<CloudStreamSite>
         get() = providers.map { api ->
-            CloudStreamSite(name = api.name, url = api.mainUrl, defaultUrl = defaultUrls[api] ?: api.mainUrl)
+            api.followExtensionAddress()
+            val defaultUrl = synchronized(addressLock) { defaultUrls[api] } ?: api.mainUrl
+            CloudStreamSite(name = api.name, url = api.mainUrl, defaultUrl = defaultUrl)
         }
 
     override fun setSiteUrl(siteName: String, url: String?) {
         providers.filter { it.name == siteName }.forEach { api ->
-            val target = url ?: defaultUrls[api] ?: return@forEach
+            api.followExtensionAddress()
+            val target = synchronized(addressLock) {
+                if (url == null) {
+                    userChosen.remove(api)
+                    defaultUrls[api]
+                } else {
+                    // The address the extension had at that moment stays the one « restore » returns to.
+                    userChosen.add(api)
+                    url
+                }
+            } ?: return@forEach
             if (api.mainUrl != target) {
                 log.i { "CloudStream site address api=${api.name} url=$target" }
                 api.mainUrl = target
@@ -397,14 +432,20 @@ private class AndroidDexCloudStreamProvider(
     }
 
     /**
-     * Links built from the shipped address (main page sections, titles saved before the address
-     * changed) are pointed at the address the site uses now.
+     * Links built from an earlier address of the site (main page sections, titles saved before the
+     * address changed) are pointed at the address the site uses now.
      */
     private fun MainAPI.withCurrentSiteUrl(value: String): String {
-        val defaultUrl = defaultUrls[this]?.trimEnd('/') ?: return value
+        followExtensionAddress()
         val currentUrl = mainUrl.trimEnd('/')
-        if (defaultUrl == currentUrl || defaultUrl.isEmpty()) return value
-        return value.replace(defaultUrl, currentUrl)
+        var result = value
+        val olderUrls = synchronized(addressLock) {
+            (previousUrls[this].orEmpty() + listOfNotNull(defaultUrls[this])).toList()
+        }
+            .map { it.trimEnd('/') }
+            .filter { it.isNotEmpty() && it != currentUrl }
+        olderUrls.forEach { old -> result = result.replace(old, currentUrl) }
+        return result
     }
 
     override suspend fun getMainPage(

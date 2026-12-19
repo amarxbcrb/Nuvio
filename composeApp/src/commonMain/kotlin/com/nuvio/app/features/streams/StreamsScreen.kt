@@ -301,6 +301,9 @@ fun StreamsScreen(
         !isEpisodeWatched &&
         !episodeThumbnail.isNullOrBlank()
     val reloadStreams: () -> Unit = {
+        // Refreshing also forgets the source kept in memory for this title, so an address that
+        // has changed since (some extensions change it all the time) is never reused.
+        FilmSourceRepository.forget(StreamProfileRepository.currentTitleKey)
         StreamsRepository.reload(
             type = type,
             videoId = videoId,
