@@ -60,10 +60,58 @@ internal object AppUpdaterRepository {
         currentCoroutineContext().ensureActive()
         if (response.status == 404) throw NoChannelReleaseException()
         if (response.status !in 200..299) {
+            // The API is rate-limited per connection (403/429): the public release feed on the
+            // website is not, so the latest release is read from there instead.
+            if (channel == UpdateChannel.STABLE && (response.status == 403 || response.status == 429)) {
+                return@runCatching latestReleaseFromWebsite()
+            }
             error(getString(Res.string.updates_github_api_error, response.status))
         }
         selectUpdate(response.body, channel, AppUpdaterPlatform.getSupportedAbis())
             ?: throw NoChannelReleaseException()
+    }
+
+    /**
+     * The newest release from the public feed on github.com (not the API), with the APK named
+     * after the edition: its address is fixed by CI (NuvioPlus.apk / NuvioPro.apk).
+     */
+    private suspend fun latestReleaseFromWebsite(): AppUpdate {
+        val feedUrl = "https://github.com/$GITHUB_OWNER/$GITHUB_REPO/releases.atom"
+        val response = httpRequestRaw(
+            method = "GET",
+            url = feedUrl,
+            headers = mapOf("User-Agent" to "NuvioMobile"),
+            body = "",
+        )
+        currentCoroutineContext().ensureActive()
+        if (response.status !in 200..299) {
+            error(getString(Res.string.updates_github_api_error, response.status))
+        }
+        return parseLatestFeedRelease(response.body, AppVersionConfig.EDITION)
+            ?: throw NoChannelReleaseException()
+    }
+
+    internal fun parseLatestFeedRelease(feed: String, edition: String): AppUpdate? {
+        val entry = Regex("<entry>(.*?)</entry>", RegexOption.DOT_MATCHES_ALL).find(feed)?.groupValues?.get(1)
+            ?: return null
+        val tag = Regex("""href="https://github\.com/[^"/]+/[^"/]+/releases/tag/([^"]+)"""")
+            .find(entry)?.groupValues?.get(1)?.takeIf { VersionUtils.parse(it) != null }
+            ?: return null
+        val title = Regex("<title[^>]*>(.*?)</title>", RegexOption.DOT_MATCHES_ALL)
+            .find(entry)?.groupValues?.get(1)?.trim()
+            ?.replace("&amp;", "&")?.replace("&lt;", "<")?.replace("&gt;", ">")
+            ?.takeIf { it.isNotBlank() } ?: tag
+        val assetName = if (edition == "pro") "$PRO_APK_PREFIX.apk" else "$PLUS_APK_PREFIX.apk"
+        val releasePage = "https://github.com/$GITHUB_OWNER/$GITHUB_REPO/releases/tag/$tag"
+        return AppUpdate(
+            tag = tag,
+            title = title,
+            notes = "",
+            releaseUrl = releasePage,
+            assetName = assetName,
+            assetUrl = "https://github.com/$GITHUB_OWNER/$GITHUB_REPO/releases/download/$tag/$assetName",
+            assetSizeBytes = null,
+        )
     }
 
     internal fun releasePath(channel: UpdateChannel): String = when (channel) {

@@ -18,6 +18,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.Image
+import nuvio.composeapp.generated.resources.launch_symbol
+import nuvio.composeapp.generated.resources.Res
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
@@ -128,6 +132,13 @@ internal fun DetailLoadingPlaceholder(type: String, id: String, modifier: Modifi
                     color = Color.White,
                     textAlign = TextAlign.Center,
                     maxLines = 3,
+                )
+            } else {
+                // Nothing known about the title yet: the Nuvio logo instead of an empty black screen.
+                Image(
+                    painter = painterResource(Res.drawable.launch_symbol),
+                    contentDescription = null,
+                    modifier = Modifier.size(96.dp),
                 )
             }
             NuvioLoadingIndicator(modifier = Modifier.size(28.dp))
