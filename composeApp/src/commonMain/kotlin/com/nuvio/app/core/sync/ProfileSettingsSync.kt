@@ -145,12 +145,24 @@ object ProfileSettingsSync {
                     val remoteSignature = buildSignature(remoteBlob)
                     if (remoteSignature == localSignature) {
                         log.d { "pull(profileId=$profileId) — remote matches local" }
+                        saveSyncedSignature(profileId, localSignature)
+                        return@withLock false
+                    }
+                    // Changed on this phone since the last exchange with the account (a favorite
+                    // added just before the app was closed, or while a sync was running): these
+                    // settings are sent, instead of being replaced by the account's older ones.
+                    val syncedSignature = loadSyncedSignature(profileId)
+                    if (syncedSignature != null && localSignature != syncedSignature) {
+                        log.i { "pull(profileId=$profileId) — local changes not sent yet: pushing them" }
+                        pushToRemoteLocked(profileId, localBlob)
+                        saveSyncedSignature(profileId, localSignature)
                         return@withLock false
                     }
 
                     if (ProfileRepository.activeProfileId != profileId) return@withLock false
                     applyRemoteBlob(remoteBlob)
                     skipNextPushSignature = currentObservedStateSignature()
+                    saveSyncedSignature(profileId, currentObservedStateSignature())
                 } finally {
                     isApplyingRemoteBlob = false
                 }
@@ -174,6 +186,7 @@ object ProfileSettingsSync {
                 val blob = exportSettingsBlob()
                 if (ProfileRepository.activeProfileId != profileId) return@runCatching false
                 pushToRemoteLocked(profileId, blob)
+                saveSyncedSignature(profileId, buildSignature(blob))
                 true
             }.onFailure { error ->
                 log.e(error) { "pushCurrentProfileToRemote() — FAILED" }
@@ -396,6 +409,17 @@ object ProfileSettingsSync {
         json.encodeToString(MobileProfileSettingsBlob.serializer(), blob)
 
     private fun currentObservedStateSignature(): String = buildSignature(exportSettingsBlob())
+
+    /** The settings as last exchanged with the account, per app profile: tells local changes apart. */
+    private fun syncedSignatureKey(profileId: Int) = "profile_settings_synced_signature_$profileId"
+
+    private fun loadSyncedSignature(profileId: Int): String? =
+        com.nuvio.app.features.streams.BingeGroupCacheStorage.load(syncedSignatureKey(profileId))
+            ?.takeIf { it.isNotBlank() }
+
+    private fun saveSyncedSignature(profileId: Int, signature: String) {
+        com.nuvio.app.features.streams.BingeGroupCacheStorage.save(syncedSignatureKey(profileId), signature)
+    }
 
 }
 

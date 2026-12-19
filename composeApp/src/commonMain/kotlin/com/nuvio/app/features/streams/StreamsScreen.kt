@@ -300,6 +300,19 @@ fun StreamsScreen(
         isEpisode &&
         !isEpisodeWatched &&
         !episodeThumbnail.isNullOrBlank()
+    // A change of profile, favorites or version searches again but keeps the source in memory.
+    val reloadKeepingSource: () -> Unit = {
+        StreamsRepository.reload(
+            type = type,
+            videoId = videoId,
+            parentMetaId = parentMetaId,
+            season = seasonNumber,
+            episode = episodeNumber,
+            manualSelection = manualSelection,
+            parentMetaType = parentMetaType,
+            searchTitle = title,
+        )
+    }
     val reloadStreams: () -> Unit = {
         // Refreshing also forgets the source kept in memory for this title, so an address that
         // has changed since (some extensions change it all the time) is never reused.
@@ -482,6 +495,7 @@ fun StreamsScreen(
                 onDownload = startStreamDownload,
                 onCopyLink = copyStreamLink,
                 onRefresh = reloadStreams,
+                onSearchSettingsChanged = reloadKeepingSource,
             )
         }
 
@@ -553,6 +567,8 @@ private fun MobileStreamsLayout(
     onDownload: (StreamItem) -> Unit,
     onCopyLink: (StreamItem) -> Unit,
     onRefresh: () -> Unit,
+    /** Profile, favorites or version changed: search again, keeping the source in memory. */
+    onSearchSettingsChanged: () -> Unit = onRefresh,
     modifier: Modifier = Modifier,
 ) {
     val streamsGlassBackdrop = rememberNuvioBackdrop()
@@ -604,10 +620,7 @@ private fun MobileStreamsLayout(
                 onCopyLink = onCopyLink,
                 onOpenProfiles = { showSearchSettings = true },
                 listState = streamsListState,
-                onToggleFavoritesOnly = {
-                    StreamSearchScopeRepository.setFavoritesOnly(!StreamSearchScopeRepository.favoritesOnly.value)
-                    onRefresh()
-                },
+                onSearchChanged = onSearchSettingsChanged,
             ) {
                 // The same top as the title's page: its artwork, its logo, its genres.
                 // The episode's own still first: the title's backdrop often has its rating and genres
@@ -752,7 +765,7 @@ private fun MobileStreamsLayout(
             appliedScopeId = uiState.searchScopeId,
             onDismiss = { changed ->
                 showSearchSettings = false
-                if (changed) onRefresh()
+                if (changed) onSearchSettingsChanged()
             },
         )
     }

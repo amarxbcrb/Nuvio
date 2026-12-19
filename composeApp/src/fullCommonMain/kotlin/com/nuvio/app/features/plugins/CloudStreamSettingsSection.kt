@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.nuvio.app.features.plugins
 
 import androidx.compose.foundation.BorderStroke
@@ -55,6 +57,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -865,15 +868,16 @@ internal fun CloudStreamRepositoryGroupCard(group: CloudStreamPluginGroup, isFir
           if (repository != null) {
             val repositoryUrl = repository.manifest.sourceUrl
             Spacer(Modifier.height(18.dp))
-            Row(
+            // Pills that wrap onto a second line instead of being cut.
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 CloudStreamActionTile(
                     icon = Icons.Rounded.Download,
                     label = copy.tileInstall,
                     enabled = !isRestoring,
-                    modifier = Modifier.weight(1f),
                 ) {
                     val ids = listState.restoreRepository(repositoryUrl)
                     if (ids.isEmpty()) {
@@ -892,12 +896,10 @@ internal fun CloudStreamRepositoryGroupCard(group: CloudStreamPluginGroup, isFir
                 CloudStreamActionTile(
                     icon = Icons.Rounded.Refresh,
                     label = copy.tileRefresh,
-                    modifier = Modifier.weight(1f),
                 ) { CloudStreamRepository.refreshRepository(repositoryUrl) }
                 CloudStreamActionTile(
                     icon = Icons.Rounded.ContentCopy,
                     label = copy.tileCopy,
-                    modifier = Modifier.weight(1f),
                 ) {
                     clipboardManager.setText(AnnotatedString(repositoryUrl))
                     repositoryMessage = copy.repositoryLinkCopied
@@ -906,7 +908,6 @@ internal fun CloudStreamRepositoryGroupCard(group: CloudStreamPluginGroup, isFir
                     icon = Icons.Rounded.DeleteOutline,
                     label = copy.tileRemove,
                     tint = CloudStreamDangerColor,
-                    modifier = Modifier.weight(1f),
                 ) { confirmRemove = true }
             }
             repositoryMessage?.let {
@@ -951,23 +952,27 @@ private fun CloudStreamActionTile(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    Column(
+    // A pill: icon then name on one line.
+    val color = tint.copy(alpha = if (enabled) 1f else 0.4f)
+    val shape = RoundedCornerShape(percent = 50)
+    Row(
         modifier = modifier
+            .height(44.dp)
             .nuvioPressScale(pressedScale = 0.94f, enabled = enabled)
-            .nuvioGlassControl(RoundedCornerShape(18.dp))
+            .nuvioGlassControl(shape)
+            .clip(shape)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 14.dp, horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = tint.copy(alpha = if (enabled) 1f else 0.4f), modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
         Text(
             label,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
-            color = tint.copy(alpha = if (enabled) 1f else 0.4f),
+            color = color,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -1316,14 +1321,14 @@ private fun CloudStreamPluginCard(
                 ),
             )
         }
-        // The actions on their own line, each with its name, well apart from each other.
-        Row(
+        // The actions on their own line, each with its name; they wrap onto a second line
+        // instead of running past the screen edge.
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 12.dp)
-                .horizontalScroll(rememberScrollState()),
+                .padding(top = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (!plugin.isInstalled || plugin.hasUpdate) {
                 CloudStreamRowAction(

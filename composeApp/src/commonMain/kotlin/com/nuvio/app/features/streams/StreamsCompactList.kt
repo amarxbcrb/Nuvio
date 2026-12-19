@@ -99,6 +99,7 @@ import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_play
 import nuvio.composeapp.generated.resources.links_all
 import nuvio.composeapp.generated.resources.links_change
+import nuvio.composeapp.generated.resources.links_filters
 import nuvio.composeapp.generated.resources.detail_short_download
 import nuvio.composeapp.generated.resources.links_clear
 import nuvio.composeapp.generated.resources.links_count
@@ -250,6 +251,8 @@ internal fun CompactStreamList(
     onOpenProfiles: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleFavoritesOnly: () -> Unit = {},
+    /** The search settings changed in a menu (profile, favorites, version): search again. */
+    onSearchChanged: () -> Unit = {},
     listState: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
     header: @Composable () -> Unit,
 ) {
@@ -266,6 +269,9 @@ internal fun CompactStreamList(
     var quality by rememberSaveable { mutableStateOf<String?>(null) }
     var source by rememberSaveable { mutableStateOf<String?>(null) }
     var expandedKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var showProfilePicker by remember { mutableStateOf(false) }
+    var showSourcesSheet by remember { mutableStateOf(false) }
+    var showFiltersSheet by remember { mutableStateOf(false) }
 
     val qualities = remember(allLinks) {
         allLinks.mapNotNull { it.resolution }.groupingBy { it }.eachCount().entries
@@ -394,9 +400,10 @@ internal fun CompactStreamList(
                         label = stringResource(Res.string.links_profile),
                         value = activeProfile.displayName(),
                         highlighted = false,
+                        // Only the existing profiles, in a Liquid glass menu.
                         onClick = {
                             selectedSegment = 0
-                            onOpenProfiles()
+                            showProfilePicker = true
                         },
                         // The profile name (« Français ») is the longest: it gets more room.
                         modifier = Modifier.weight(1.2f).segment(0),
@@ -412,14 +419,15 @@ internal fun CompactStreamList(
                         onSelect = { quality = it; expandedKey = null },
                         modifier = Modifier.weight(1f).segment(1),
                     )
-                    MenuFilterPill(
+                    // Every source found, each with its favorite heart.
+                    FilterPill(
                         label = stringResource(Res.string.links_source),
                         value = sources.firstOrNull { it.first == source }?.second ?: stringResource(Res.string.links_source),
                         highlighted = source != null,
-                        options = listOf(null to all) + sources.map { (id, name, count) -> id to "$name ($count)" },
-                        selected = source,
-                        onOpen = { selectedSegment = 2 },
-                        onSelect = { source = it; expandedKey = null },
+                        onClick = {
+                            selectedSegment = 2
+                            showSourcesSheet = true
+                        },
                         modifier = Modifier.weight(1f).segment(2),
                     )
                 }
@@ -508,17 +516,12 @@ internal fun CompactStreamList(
                             } else {
                                 linksCountLabel(listLinks.size)
                             }
-                            // Tap to switch between « Favoris d'abord » and « Favoris seulement ».
-                            val favoritesLabel = if (activeProfile.hasPreferences && pinnedSourceIds.isNotEmpty()) {
-                                if (favoritesOnly) {
-                                    stringResource(Res.string.links_hide_sources)
-                                } else {
-                                    stringResource(Res.string.links_favorites_first)
-                                }
-                            } else {
-                                null
-                            }
-                            SectionHeader(title = count, trailing = favoritesLabel, onTrailingClick = onToggleFavoritesOnly)
+                            // « Filtres »: favorites only or first, dubbed or subtitled first.
+                            SectionHeader(
+                                title = count,
+                                trailing = stringResource(Res.string.links_filters),
+                                onTrailingClick = { showFiltersSheet = true },
+                            )
                         }
                     }
                     val bySource = listLinks.groupBy { it.stream.addonId }.entries.toList()
@@ -554,6 +557,33 @@ internal fun CompactStreamList(
                 }
             }
         }
+    }
+
+    if (showProfilePicker) {
+        LinksProfilePickerSheet(onDismiss = { changed ->
+            showProfilePicker = false
+            if (changed) onSearchChanged()
+        })
+    }
+    if (showSourcesSheet) {
+        LinksSourcesSheet(
+            sources = sources,
+            selected = source,
+            onSelect = { source = it; expandedKey = null },
+            onDismiss = { changed ->
+                showSourcesSheet = false
+                if (changed) onSearchChanged()
+            },
+        )
+    }
+    if (showFiltersSheet) {
+        LinksFiltersSheet(
+            onOpenProfileSettings = onOpenProfiles,
+            onDismiss = { changed ->
+                showFiltersSheet = false
+                if (changed) onSearchChanged()
+            },
+        )
     }
 }
 

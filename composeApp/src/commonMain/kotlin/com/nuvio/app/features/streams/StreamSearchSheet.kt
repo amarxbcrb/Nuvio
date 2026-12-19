@@ -151,7 +151,7 @@ internal val StreamDubMode.labelRes: StringResource
     }
 
 /** What the search of this title depends on, to know whether the links must be searched again. */
-private fun searchSignature(titleKey: String?): String = listOf(
+internal fun searchSignature(titleKey: String?): String = listOf(
     StreamProfileRepository.profileFor(titleKey).id,
     StreamProfileRepository.dubModeFor(StreamProfileRepository.profileFor(titleKey)).wireValue,
     StreamLanguagePreferencesRepository.requestSignature(),
