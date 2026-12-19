@@ -82,8 +82,8 @@ internal object DetailPreviewStore {
 
 @Composable
 internal fun DetailLoadingPlaceholder(type: String, id: String, modifier: Modifier = Modifier) {
-    // The whole poster, centred over its own blurred copy, while the details load: no spinner, no
-    // black screen. The page then takes over.
+    // The poster over the whole screen while the details load: no spinner, no black screen. The
+    // page then takes over.
     val artwork = remember(type, id) { runCatching { DetailPreviewStore.find(type, id) }.getOrNull() }
     val posterUrl = artwork?.poster ?: artwork?.background
     androidx.compose.foundation.layout.BoxWithConstraints(modifier = modifier.fillMaxSize().background(Color.Black)) {
@@ -96,17 +96,12 @@ internal fun DetailLoadingPlaceholder(type: String, id: String, modifier: Modifi
             )
             return@BoxWithConstraints
         }
-        val backdrop = com.nuvio.app.core.ui.rememberArtworkBackdrop(imageUrl = posterUrl)
-        com.nuvio.app.core.ui.ArtworkBackdrop(image = backdrop)
+        // The poster fills the whole screen, edge to edge.
         AsyncImage(
             model = posterUrl,
             contentDescription = artwork?.name,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .fillMaxWidth()
-                .padding(horizontal = 28.dp, vertical = 72.dp)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
         )
     }
 }
