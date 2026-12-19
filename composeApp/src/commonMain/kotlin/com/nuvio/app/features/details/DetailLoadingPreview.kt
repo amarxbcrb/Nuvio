@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.Image
 import nuvio.composeapp.generated.resources.launch_symbol
 import nuvio.composeapp.generated.resources.Res
@@ -42,6 +43,8 @@ internal data class DetailLoadingArtwork(
     val background: String?,
     val logo: String?,
     val genres: List<String> = emptyList(),
+    /** The portrait poster, shown whole while the details load. */
+    val poster: String? = null,
 )
 
 /** Remembers the artwork of the posters the user opened, so the details screen can show it at once. */
@@ -54,6 +57,7 @@ internal object DetailPreviewStore {
             background = preview.banner ?: preview.poster,
             logo = preview.logo,
             genres = preview.genres,
+            poster = preview.poster,
         )
         if (artwork.background == null && artwork.logo == null) return
         entries.remove(key(preview.type, preview.id))
@@ -65,10 +69,10 @@ internal object DetailPreviewStore {
     fun find(type: String, id: String): DetailLoadingArtwork? {
         entries[key(type, id)]?.let { return it }
         LibraryRepository.uiState.value.items.firstOrNull { it.id == id }?.let { item ->
-            return DetailLoadingArtwork(item.name, item.banner ?: item.poster, item.logo)
+            return DetailLoadingArtwork(item.name, item.banner ?: item.poster, item.logo, poster = item.poster)
         }
         WatchProgressRepository.uiState.value.entries.firstOrNull { it.parentMetaId == id }?.let { entry ->
-            return DetailLoadingArtwork(entry.title, entry.background ?: entry.poster, entry.logo)
+            return DetailLoadingArtwork(entry.title, entry.background ?: entry.poster, entry.logo, poster = entry.poster)
         }
         return null
     }
@@ -78,46 +82,31 @@ internal object DetailPreviewStore {
 
 @Composable
 internal fun DetailLoadingPlaceholder(type: String, id: String, modifier: Modifier = Modifier) {
-    // The page is drawn at once with what the poster already told us: the same blurred background
-    // and the same hero (artwork fading out, logo, genres) as the finished page, so the details
-    // simply fill in under it with no black screen and no jump.
+    // The whole poster, centred over its own blurred copy, while the details load: no spinner, no
+    // black screen. The page then takes over.
     val artwork = remember(type, id) { runCatching { DetailPreviewStore.find(type, id) }.getOrNull() }
+    val posterUrl = artwork?.poster ?: artwork?.background
     androidx.compose.foundation.layout.BoxWithConstraints(modifier = modifier.fillMaxSize().background(Color.Black)) {
-        if (artwork?.background == null && artwork?.logo == null) {
+        if (posterUrl == null) {
             // Nothing known about the title yet: the Nuvio logo instead of an empty black screen.
-            Column(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                Image(
-                    painter = painterResource(Res.drawable.launch_symbol),
-                    contentDescription = null,
-                    modifier = Modifier.size(96.dp),
-                )
-                NuvioLoadingIndicator(modifier = Modifier.size(28.dp))
-            }
+            Image(
+                painter = painterResource(Res.drawable.launch_symbol),
+                contentDescription = null,
+                modifier = Modifier.align(Alignment.Center).size(96.dp),
+            )
             return@BoxWithConstraints
         }
-        val isTablet = minOf(maxWidth, maxHeight) >= 600.dp || maxWidth >= 720.dp
-        val backdrop = com.nuvio.app.core.ui.rememberArtworkBackdrop(imageUrl = artwork.background)
+        val backdrop = com.nuvio.app.core.ui.rememberArtworkBackdrop(imageUrl = posterUrl)
         com.nuvio.app.core.ui.ArtworkBackdrop(image = backdrop)
-        val provisional = remember(type, id, artwork) {
-            MetaDetails(
-                id = id,
-                type = type,
-                name = artwork.name.orEmpty(),
-                background = artwork.background,
-                logo = artwork.logo,
-                genres = artwork.genres,
-            )
-        }
-        Column(modifier = Modifier.fillMaxSize()) {
-            com.nuvio.app.features.details.components.DetailHero(
-                meta = provisional,
-                isTablet = isTablet,
-                cinematicBackground = true,
-            )
-        }
+        AsyncImage(
+            model = posterUrl,
+            contentDescription = artwork?.name,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .padding(horizontal = 28.dp, vertical = 72.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)),
+        )
     }
 }
