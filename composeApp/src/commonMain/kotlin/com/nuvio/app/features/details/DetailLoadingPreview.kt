@@ -18,6 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.Image
 import nuvio.composeapp.generated.resources.launch_symbol
@@ -82,26 +88,83 @@ internal object DetailPreviewStore {
 
 @Composable
 internal fun DetailLoadingPlaceholder(type: String, id: String, modifier: Modifier = Modifier) {
-    // The poster over the whole screen while the details load: no spinner, no black screen. The
-    // page then takes over.
+    // As in version 1.4.0, without the spinning wheel: the title's artwork under a dark veil, its
+    // logo in the middle, and a thin bar that fills by itself (fast first, slower near the end).
     val artwork = remember(type, id) { runCatching { DetailPreviewStore.find(type, id) }.getOrNull() }
-    val posterUrl = artwork?.poster ?: artwork?.background
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier = modifier.fillMaxSize().background(Color.Black)) {
-        if (posterUrl == null) {
-            // Nothing known about the title yet: the Nuvio logo instead of an empty black screen.
-            Image(
-                painter = painterResource(Res.drawable.launch_symbol),
+    val imageUrl = artwork?.background ?: artwork?.poster
+    val progress = remember(type, id) { Animatable(0f) }
+    LaunchedEffect(type, id) {
+        progress.animateTo(0.92f, tween(durationMillis = 7000, easing = FastOutSlowInEasing))
+    }
+    Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        if (imageUrl != null) {
+            AsyncImage(
+                model = imageUrl,
                 contentDescription = null,
-                modifier = Modifier.align(Alignment.Center).size(96.dp),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
             )
-            return@BoxWithConstraints
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.35f),
+                            0.6f to Color.Black.copy(alpha = 0.6f),
+                            1f to MaterialTheme.colorScheme.background,
+                        ),
+                    ),
+            )
         }
-        // The poster fills the whole screen, edge to edge.
-        AsyncImage(
-            model = posterUrl,
-            contentDescription = artwork?.name,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            var logoFailed by remember(artwork?.logo) { mutableStateOf(false) }
+            if (artwork?.logo != null && !logoFailed) {
+                AsyncImage(
+                    model = artwork.logo,
+                    contentDescription = artwork.name,
+                    contentScale = ContentScale.Fit,
+                    onError = { logoFailed = true },
+                    modifier = Modifier.fillMaxWidth(0.7f).height(110.dp),
+                )
+            } else if (artwork?.name != null) {
+                Text(
+                    text = artwork.name,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    maxLines = 3,
+                )
+            } else {
+                Image(
+                    painter = painterResource(Res.drawable.launch_symbol),
+                    contentDescription = null,
+                    modifier = Modifier.size(96.dp),
+                )
+            }
+            // The thin bar: a pill track with a white fill that follows [progress].
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.5f)
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(Color.White.copy(alpha = 0.18f)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress.value)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(Color.White.copy(alpha = 0.9f)),
+                )
+            }
+        }
     }
 }
