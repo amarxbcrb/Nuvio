@@ -28,11 +28,10 @@ import com.nuvio.app.features.settings.AppIconOption
 import io.github.alexzhirkevich.compottie.LottieCompositionSpec
 import io.github.alexzhirkevich.compottie.rememberLottieComposition
 import io.github.alexzhirkevich.compottie.rememberLottiePainter
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.app_brand_name
-import nuvio.composeapp.generated.resources.launch_symbol
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -66,17 +65,36 @@ internal fun LaunchIntroOverlay(
     }
 }
 
+internal fun launchAnimationPath(icon: AppIconOption): String =
+    if (icon == AppIconOption.ORIGINAL) "files/splash.json" else "files/splash_${icon.key}.json"
+
+/**
+ * The animation's file is read as soon as the app process starts (before the first screen is
+ * built), so the system splash only lasts as long as the system itself needs.
+ */
+internal object LaunchAnimationPreload {
+    private val loads = mutableMapOf<String, kotlinx.coroutines.Deferred<String>>()
+
+    fun start(path: String, scope: kotlinx.coroutines.CoroutineScope) {
+        // Called on the main thread only, like json().
+        if (loads[path] == null) {
+            loads[path] = scope.async(kotlinx.coroutines.Dispatchers.Default) { Res.readBytes(path).decodeToString() }
+        }
+    }
+
+    suspend fun json(path: String): String {
+        val load = loads[path] ?: return Res.readBytes(path).decodeToString()
+        return load.await()
+    }
+}
+
 @Composable
 internal fun LaunchAnimation(icon: AppIconOption, onReady: () -> Unit, onFinished: () -> Unit) {
     val currentOnFinished by rememberUpdatedState(onFinished)
     val currentOnReady by rememberUpdatedState(onReady)
-    val animationPath = if (icon == AppIconOption.ORIGINAL) {
-        "files/splash.json"
-    } else {
-        "files/splash_${icon.key}.json"
-    }
+    val animationPath = launchAnimationPath(icon)
     val result = rememberLottieComposition(cache = null) {
-        LottieCompositionSpec.JsonString(Res.readBytes(animationPath).decodeToString())
+        LottieCompositionSpec.JsonString(LaunchAnimationPreload.json(animationPath))
     }
     val progress = remember { Animatable(0f) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -92,13 +110,9 @@ internal fun LaunchAnimation(icon: AppIconOption, onReady: () -> Unit, onFinishe
         currentOnFinished()
     }
 
-    val composition = result.value
+    val composition = result.value ?: return
     Image(
-        painter = if (composition == null) {
-            painterResource(Res.drawable.launch_symbol)
-        } else {
-            rememberLottiePainter(composition, progress = { progress.value })
-        },
+        painter = rememberLottiePainter(composition, progress = { progress.value }),
         contentDescription = stringResource(Res.string.app_brand_name),
         modifier = Modifier.size(220.dp),
     )

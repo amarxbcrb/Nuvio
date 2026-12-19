@@ -241,6 +241,7 @@ open class MainActivity : AppCompatActivity() {
             intent?.component?.className?.substringAfterLast('.'),
         )
         if (playLaunchIntro) {
+            com.nuvio.app.LaunchAnimationPreload.start(com.nuvio.app.launchAnimationPath(launchIcon), startupScope)
             launchIntroLoading = true
             // Never keep the splash longer than this, even if the animation cannot be read.
             startupScope.launch {
