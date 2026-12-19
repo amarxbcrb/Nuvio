@@ -479,6 +479,7 @@ internal fun CompactStreamList(
                         // No card: the source's name, its server and badges, Download and Play.
                         Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth()) {
                             LinkRow(
+                                stackedActions = true,
                                 stream = filmSource.stream,
                                 isFilmSource = false,
                                 headerName = filmSource.stream.addonName,

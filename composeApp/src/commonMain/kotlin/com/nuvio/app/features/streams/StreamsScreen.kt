@@ -73,6 +73,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.draw.drawWithContent
@@ -569,23 +570,12 @@ private fun MobileStreamsLayout(
     ) {
     Box(modifier = modifier.fillMaxSize()) {
         if (cinematicBackground) {
-            // The artwork blurred by 40 dp, more saturated, darkened by 45 %.
-            AsyncImage(
-                model = heroArtwork,
-                contentDescription = null,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .blur(40.dp)
-                    .nuvioBackdropSource(streamsGlassBackdrop),
-                contentScale = ContentScale.Crop,
-                colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
-                    androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(1.4f) },
-                ),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f)),
+            // Same as the title's page (and the original Nuvio): the artwork shrunk and blurred
+            // ahead of time, under a dark veil, even from top to bottom.
+            val streamsBackdropBitmap = com.nuvio.app.core.ui.rememberArtworkBackdrop(imageUrl = heroArtwork)
+            com.nuvio.app.core.ui.ArtworkBackdrop(
+                image = streamsBackdropBitmap,
+                modifier = Modifier.nuvioBackdropSource(streamsGlassBackdrop),
             )
         }
 
@@ -593,8 +583,10 @@ private fun MobileStreamsLayout(
             LocalLiquidGlassBackdrop provides if (streamsGlassEnabled) streamsGlassBackdrop else null,
         ) {
             val streamsListState = androidx.compose.foundation.lazy.rememberLazyListState()
+            val compactHeaderThresholdPx = with(LocalDensity.current) { 340.dp.roundToPx() }
             val compactHeaderVisible by remember {
-                derivedStateOf { streamsListState.firstVisibleItemIndex > 0 || streamsListState.firstVisibleItemScrollOffset > 520 }
+                // Shown once the logo and the rating have gone under the round buttons.
+                derivedStateOf { streamsListState.firstVisibleItemIndex > 0 || streamsListState.firstVisibleItemScrollOffset > compactHeaderThresholdPx }
             }
             CompactStreamList(
                 uiState = uiState,

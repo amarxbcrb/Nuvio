@@ -956,33 +956,30 @@ private fun PlayButton(
 
 private val PlaySourceSegmentWidth = 86.dp
 
-/** Sources: three stacked layers in thin rounded strokes, like an iOS symbol. */
+/** Sources: a bulleted list in thin rounded strokes, like the iOS « list.bullet » symbol. */
 private val SourcesStackIcon: androidx.compose.ui.graphics.vector.ImageVector by lazy {
-    val stroke = androidx.compose.ui.graphics.SolidColor(Color.White)
+    val ink = androidx.compose.ui.graphics.SolidColor(Color.White)
     androidx.compose.ui.graphics.vector.ImageVector.Builder(
-        name = "SourcesStack",
+        name = "SourcesList",
         defaultWidth = 24.dp,
         defaultHeight = 24.dp,
         viewportWidth = 24f,
         viewportHeight = 24f,
     ).apply {
-        // Top layer.
-        addPath(
-            pathData = androidx.compose.ui.graphics.vector.PathParser().parsePathString(
-                "M12 3.2 L20.4 7.6 L12 12 L3.6 7.6 Z",
-            ).toNodes(),
-            stroke = stroke,
-            strokeLineWidth = 1.7f,
-            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
-            strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
-        )
-        listOf("M3.6 12 L12 16.4 L20.4 12", "M3.6 16.4 L12 20.8 L20.4 16.4").forEach { d ->
+        listOf(6f, 12f, 18f).forEach { y ->
+            // Bullet.
             addPath(
-                pathData = androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toNodes(),
-                stroke = stroke,
-                strokeLineWidth = 1.7f,
+                pathData = androidx.compose.ui.graphics.vector.PathParser()
+                    .parsePathString("M4.6 ${y}m-1.4 0a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0").toNodes(),
+                fill = ink,
+            )
+            // Line.
+            addPath(
+                pathData = androidx.compose.ui.graphics.vector.PathParser()
+                    .parsePathString("M9 ${y}H20.5").toNodes(),
+                stroke = ink,
+                strokeLineWidth = 1.8f,
                 strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
-                strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
             )
         }
     }.build()

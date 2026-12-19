@@ -90,7 +90,9 @@ internal fun MainTabsDestination(
     PlatformBackHandler(enabled = true, onBack = onBack)
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val isTabletLayout = useTabletFloatingTabBar || maxWidth >= 768.dp
+        // A phone turned sideways keeps its portrait bar (no profile in the bar): only a real tablet
+        // (tall enough too) gets the tablet bar.
+        val isTabletLayout = useTabletFloatingTabBar || (maxWidth >= 768.dp && maxHeight >= 600.dp)
         val nativeActiveTab by NativeTabBridge.activeTab.collectAsState()
         val highlightedTab = if (useNativeNavigation) nativeActiveTab.toAppScreenTab() else selectedTab
         val tabActions = remember(actions, isTabletLayout) { actions(isTabletLayout) }
